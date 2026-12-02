@@ -65,5 +65,6 @@ to know to change the code safely.
 - You ran the site (`npm run dev`, <http://localhost:3000>) and checked the
   pages you changed, including at 2x text size.
 - `git status` shows no files from `data/`, `backups/` or `.env`.
-- Summarize what changed and anything you couldn't check, so the human reviewer
-  knows where to look.
+- Summarize what changed and anything you couldn't check. Pull requests merge
+  without a required review, so the person you're working with is the only
+  check besides the tests.
