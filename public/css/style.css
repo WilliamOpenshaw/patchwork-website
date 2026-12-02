@@ -317,3 +317,53 @@ tr.banned td { color: #b3261e; }
 .site-footer { background: #fdf7f6; border-top: 1px solid #f1e4e0; text-align: center; padding: 2rem 1rem; font-size: 0.9rem; color: var(--ink-soft); }
 .site-footer img { margin: 0 auto 0.5rem; }
 .site-footer p { margin: 0.25rem 0; }
+
+/* ---------- announcement bar ---------- */
+.announcement { background: var(--green-dark); color: #fff; text-align: center; padding: 0.6rem 1.25rem; font-weight: 600; }
+.announcement p { margin: 0; max-width: 1000px; margin-inline: auto; }
+.announcement a { color: #ffe9a8; }
+
+/* ---------- editable rich text ---------- */
+.mission p { color: var(--ink-soft); }
+.highlight { color: var(--green-dark); font-weight: 700; font-size: 1.3em; text-align: center; margin-top: 1.5rem; }
+.story-text figure img, .condition-body figure img { border-radius: 12px; margin: 0 auto; }
+.condition-body figure { margin: 1rem 0; }
+
+/* ---------- admin: content editor ---------- */
+.admin-link { display: flex; flex-direction: column; gap: 0.25rem; text-decoration: none; color: var(--ink); margin-bottom: 1.5rem; border: 2px solid transparent; }
+.admin-link:hover { border-color: var(--pink); color: var(--ink); }
+.editor { max-width: 1200px; }
+.editor-intro { margin-bottom: 1.5rem; }
+.format-help { box-shadow: none; margin: 0.5rem 0; }
+.format-help td { padding: 0.35rem 0.6rem; }
+.format-help code, .field pre { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+.format-help code { background: var(--cream); padding: 0.1rem 0.35rem; border-radius: 4px; }
+.editor-layout { display: grid; grid-template-columns: minmax(180px, 230px) 1fr; gap: 1.5rem; align-items: start; }
+.editor-nav { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 0.15rem; max-height: calc(100vh - 100px); overflow-y: auto; }
+.editor-nav a { text-decoration: none; padding: 0.4rem 0.6rem; border-radius: 8px; color: var(--ink); font-size: 0.9rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+.editor-nav a:hover { background: var(--butter); }
+.badge { background: var(--pink); color: var(--green-dark); border-radius: 999px; font-size: 0.7rem; padding: 0 0.45rem; font-weight: 700; align-self: center; }
+.field-group { margin-bottom: 2.5rem; scroll-margin-top: 80px; }
+.group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.group-head h2 { color: var(--green-dark); }
+.field { margin-bottom: 1rem; border-left: 5px solid transparent; }
+.field.is-dirty { border-left-color: #f4c93a; }
+.field-label { margin: 0; font-size: 1.05rem; }
+.field-help { font-size: 0.875rem; margin: 0.2rem 0; white-space: pre-line; }
+.field-status { font-size: 0.8rem; margin: 0.2rem 0 0.6rem; }
+.field textarea { font-family: ui-monospace, Consolas, monospace; font-size: 0.9rem; line-height: 1.5; }
+.field-image { max-height: 220px; width: auto; border-radius: 10px; background: #f4efe4; margin-bottom: 0.5rem; }
+.field-advanced summary { background: none; padding: 0; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+.field-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+.field-actions .btn-primary, .field-actions .btn-secondary { padding: 0.45rem 1rem; font-size: 0.9rem; }
+.field .form-error.ok { color: #2f7a2c; }
+.field-preview { margin-top: 1rem; padding: 1rem; border: 2px dashed var(--line); border-radius: 12px; background: #fff; }
+.preview-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.field-history { margin-top: 1rem; display: grid; gap: 0.5rem; }
+.history-item { background: var(--cream); border-radius: 10px; padding: 0.6rem 0.8rem; }
+.history-item p { margin: 0 0 0.3rem; font-size: 0.8rem; }
+.history-item pre { margin: 0 0 0.4rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; }
+@media (max-width: 760px) {
+  .editor-layout { grid-template-columns: 1fr; }
+  .editor-nav { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; }
+}

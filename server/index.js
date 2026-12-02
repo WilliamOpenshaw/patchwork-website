@@ -6,6 +6,8 @@ const { UPLOAD_DIR } = require('./db');
 const TAGS = require('./tags');
 const auth = require('./auth');
 const api = require('./api');
+const content = require('./content');
+const { inline } = require('./markup');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -40,7 +42,7 @@ app.use((_req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '400kb' }));
 app.use(auth.loadUser);
 
 // ---- static files --------------------------------------------------------
@@ -69,40 +71,67 @@ function view(name) {
   return cache.get(name);
 }
 
-// Fill {{key}} placeholders. Values are inserted as-is, so escape user data first.
-const fill = (tpl, vars) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] ?? ''));
+// Fill placeholders in one pass (so inserted text is never re-scanned):
+//   {{name}}       a value from `vars` (inserted as-is, so escape user data first)
+//   {{c:some.key}} editable site content (see server/content.js)
+const fill = (tpl, vars) =>
+  tpl.replace(/\{\{(c:[\w.-]+|\w+)\}\}/g, (_, k) => (k.startsWith('c:') ? content.html(k.slice(2)) : (vars[k] ?? '')));
+
+function announcement() {
+  const text = content.raw('site.announcement').trim();
+  return text ? `  <div class="announcement" role="status"><p>${inline(text)}</p></div>` : '';
+}
 
 function render(res, page, { title, active = '', vars = {}, scripts = [], status = 200 }) {
-  const content = fill(view(`pages/${page}.html`), vars);
+  const body = fill(view(`pages/${page}.html`), vars);
   const html = fill(view('layout.html'), {
     title: esc(title ? `${title} · Patchwork` : 'Patchwork'),
-    content,
+    content: body,
     active,
+    announcement: announcement(),
     scripts: scripts.map((s) => `<script src="/js/${s}.js" defer></script>`).join('\n'),
   }).replace(new RegExp(`data-nav="${active}"`, 'g'), `data-nav="${active}" aria-current="page"`);
   res.status(status).type('html').send(html);
 }
 
+// Tag name/description/picture, with any admin edits applied.
+const tagInfo = (t) => ({
+  slug: t.slug,
+  name: content.raw(`tag.${t.slug}.name`),
+  description: content.raw(`tag.${t.slug}.description`),
+  image: content.raw(`tag.${t.slug}.image`),
+});
+
 const tagCards = () =>
-  TAGS.map(
-    (t) => `
+  TAGS.map(tagInfo)
+    .map(
+      (t) => `
       <a class="tag-card" href="/tag/${t.slug}" data-search="${esc((t.name + ' ' + t.description).toLowerCase())}">
-        <img src="/images/tags/${t.slug}.png" alt="" loading="lazy" width="800" height="565">
+        <img src="${esc(t.image)}" alt="" loading="lazy" width="800" height="565">
         <div class="tag-card-body">
           <h3>${esc(t.name)}</h3>
           <p>${esc(t.description)}</p>
         </div>
       </a>`
-  ).join('');
+    )
+    .join('');
+
+// Google Forms pages only embed properly with ?embedded=true.
+function formEmbed() {
+  const u = new URL(content.raw('feedback.form_url'));
+  u.searchParams.set('embedded', 'true');
+  return esc(u.toString());
+}
 
 app.get('/', (_req, res) => render(res, 'home', { active: 'home', vars: { tagCards: tagCards() }, scripts: ['home'] }));
 app.get('/our-team', (_req, res) => render(res, 'our-team', { title: 'Our Team', active: 'team' }));
-app.get('/patchy-s-story', (_req, res) => render(res, 'patchy', { title: "Patchy's Story", active: 'team' }));
-app.get('/form', (_req, res) => render(res, 'feedback', { title: 'Feedback', active: 'feedback' }));
-app.get('/terminology', (_req, res) => render(res, 'terminology', { title: 'Terminology', active: 'resources' }));
+app.get('/patchy-s-story', (_req, res) => render(res, 'patchy', { title: content.raw('patchy.title'), active: 'team' }));
+app.get('/form', (_req, res) => render(res, 'feedback', { title: 'Feedback', active: 'feedback', vars: { formEmbed: formEmbed() } }));
+app.get('/terminology', (_req, res) => render(res, 'terminology', { title: content.raw('terms.title'), active: 'resources' }));
 app.get('/neurodivergent-conditions', (_req, res) =>
-  render(res, 'conditions', { title: 'Neurodivergent Conditions', active: 'resources' })
+  render(res, 'conditions', { title: content.raw('conditions.title'), active: 'resources' })
 );
+app.get('/admin/content', (_req, res) => render(res, 'admin-content', { title: 'Edit site content', scripts: ['content-editor'] }));
 // Log in / sign up. The pages' script normally sends these through the API,
 // but the forms also work as plain HTML POSTs (no JavaScript needed), so a
 // password never ends up in the address bar.
@@ -146,12 +175,13 @@ app.post('/signup', ...formPost(api.forms.signup, api.forms.signupLimit, signupP
 app.get('/admin', (_req, res) => render(res, 'admin', { title: 'Moderation', scripts: ['admin'] }));
 
 app.get('/tag/:slug', (req, res, next) => {
-  const tag = TAGS.find((t) => t.slug === req.params.slug);
-  if (!tag) return next();
+  const found = TAGS.find((t) => t.slug === req.params.slug);
+  if (!found) return next();
+  const tag = tagInfo(found);
   render(res, 'tag', {
     title: tag.name,
     active: 'home',
-    vars: { slug: tag.slug, name: esc(tag.name), description: esc(tag.description) },
+    vars: { slug: tag.slug, name: esc(tag.name), description: esc(tag.description), image: esc(tag.image) },
     scripts: ['forum'],
   });
 });

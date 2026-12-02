@@ -1,9 +1,8 @@
 <section class="page page-narrow">
   <h1>Feedback</h1>
-  <p class="lead">It will mean a lot if you could complete this super quick survey about our website!</p>
+  <p class="lead">{{c:feedback.intro}}</p>
   <div class="card form-frame">
-    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLScgXznZutwOsnM3G2mWAUJtR3Z_3d3RqbXSWcMZyKUTZtfq-g/viewform?embedded=true"
-            title="Patchwork feedback survey" width="100%" height="900" loading="lazy">Loading…</iframe>
+    <iframe src="{{formEmbed}}" title="Patchwork feedback survey" width="100%" height="900" loading="lazy">Loading…</iframe>
   </div>
-  <p class="small">Form not loading? <a href="https://docs.google.com/forms/d/e/1FAIpQLScgXznZutwOsnM3G2mWAUJtR3Z_3d3RqbXSWcMZyKUTZtfq-g/viewform" rel="noopener" target="_blank">Open it in a new tab</a>.</p>
+  <p class="small">Form not loading? <a href="{{c:feedback.form_url}}" rel="noopener" target="_blank">Open it in a new tab</a>.</p>
 </section>

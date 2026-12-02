@@ -199,11 +199,28 @@ Backups live on the same computer as the site, so a dead drive would take both. 
 
 ## Editing the site
 
+### From the website (any admin, no code)
+
+Admins can change the words and pictures on the home page, tags, Our Team,
+Patchy's Story, Terminology, Neurodivergent Conditions and Feedback pages, plus
+an announcement bar at the top of every page. Go to **Moderation → Edit site
+content** (`/admin/content`). Every save is kept in History and can be restored,
+and **Reset to original** brings back the wording that's in the code.
+
+These edits are stored in the database (`data/`), so they're included in
+backups but not in Git. The original wording lives in `server/content.js` and
+`server/content-conditions.js`.
+
+After updating the site's code, admins may need a hard refresh (Ctrl+F5) once
+to get the newest editor.
+
+### In the code
+
 | To change… | Edit |
 | --- | --- |
-| Tag names and descriptions | `server/tags.js` |
-| Tag pictures | `public/images/tags/<tag>.png` |
-| Page text | `views/pages/*.html` (`home.html`, `our-team.html`, `patchy.html`, …) |
+| Which fields admins can edit, and their original wording | `server/content.js` |
+| Tag pictures (originals) | `public/images/tags/<tag>.png` |
+| Page layout | `views/pages/*.html` (`home.html`, `our-team.html`, `patchy.html`, …) |
 | Menu and footer (shared by all pages) | `views/layout.html` |
 | Colors and layout | `public/css/style.css` (colors are at the top) |
 | Forum behaviour | `public/js/forum.js` (browser), `server/api.js` (server) |
@@ -230,6 +247,8 @@ Example, in PowerShell: `$env:HOST="127.0.0.1"; npm start`
 server/        Node.js server (Express + built-in SQLite)
   index.js     pages, static files, security headers
   api.js       forum and account API
+  content.js   site text admins can edit (+ content-conditions.js)
+  markup.js    the simple formatting used in edited text
   auth.js      passwords and login sessions
   db.js        database tables
   uploads.js   image upload checks

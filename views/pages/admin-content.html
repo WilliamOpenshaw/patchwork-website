@@ -1,0 +1,33 @@
+<section class="page editor" id="editor">
+  <p class="crumbs"><a href="/admin">← Moderation</a></p>
+  <h1>Edit site content</h1>
+  <p class="muted" id="editor-note">Loading…</p>
+
+  <div id="editor-body" hidden>
+    <div class="editor-intro card">
+      <p>Change the words and pictures on the site. Each box saves on its own and the change appears on the site right away.
+        Every save is kept in <strong>History</strong>, so you can always go back, and <strong>Reset to original</strong> brings back the original wording.</p>
+      <details>
+        <summary>Formatting help</summary>
+        <p>In the bigger text boxes you can use:</p>
+        <table class="format-help">
+          <tr><td><code>**bold words**</code></td><td><strong>bold words</strong></td></tr>
+          <tr><td><code>[link text](https://example.com)</code></td><td>a link</td></tr>
+          <tr><td>an empty line</td><td>starts a new paragraph</td></tr>
+          <tr><td><code>## Heading</code></td><td>a sub-heading</td></tr>
+          <tr><td><code>- item</code></td><td>a bullet point</td></tr>
+          <tr><td><code>+ item</code></td><td>a ✓ check-mark point</td></tr>
+          <tr><td><code>&gt; text</code></td><td>a highlighted line</td></tr>
+          <tr><td><code>![description](/uploads/…)</code></td><td>a picture. Use <em>Insert picture</em> to add one</td></tr>
+          <tr><td><code>[more]</code></td><td>hides everything after it behind “Show more details”</td></tr>
+        </table>
+        <p>Use <strong>Preview</strong> to check how it will look before saving.</p>
+      </details>
+    </div>
+
+    <div class="editor-layout">
+      <nav class="editor-nav" aria-label="Sections" id="editor-nav"></nav>
+      <div class="editor-fields" id="editor-fields"></div>
+    </div>
+  </div>
+</section>

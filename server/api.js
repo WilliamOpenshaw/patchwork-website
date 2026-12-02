@@ -3,6 +3,7 @@ const express = require('express');
 const { db } = require('./db');
 const TAGS = require('./tags');
 const auth = require('./auth');
+const content = require('./content');
 const { upload, saveImages, deleteImage, MAX_MB } = require('./uploads');
 
 const router = express.Router();
@@ -175,7 +176,7 @@ router.get('/posts/:id', (req, res) => {
     )
     .get(Number(req.params.id));
   if (!post) return res.status(404).json({ error: 'Post not found.' });
-  post.tag_name = (TAGS.find((t) => t.slug === post.tag) || {}).name || post.tag;
+  post.tag_name = TAG_SLUGS.has(post.tag) ? content.raw(`tag.${post.tag}.name`) : post.tag;
   post.images = imagesFor([post.id])[post.id] || [];
   post.can_delete = canModify(req.user, post.user_id);
   const comments = db
@@ -294,6 +295,50 @@ router.post('/admin/users/:id/ban', auth.requireAdmin, (req, res) => {
   db.prepare('UPDATE users SET banned = ? WHERE id = ?').run(banned, id);
   if (banned) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
   res.json({ ok: true });
+});
+
+// ---- site content editor (admins) ------------------------------------------
+
+router.get('/admin/content', auth.requireAdmin, (_req, res) => res.json({ fields: content.list() }));
+
+router.put('/admin/content/:key', auth.requireAdmin, (req, res) => {
+  const { key } = req.params;
+  const value = typeof req.body.value === 'string' ? req.body.value.replace(/\r\n/g, '\n') : req.body.value;
+  const err = content.validate(key, value);
+  if (err) return res.status(400).json({ error: err });
+  content.set(key, value, req.user.id);
+  res.json({ ok: true });
+});
+
+router.delete('/admin/content/:key', auth.requireAdmin, (req, res) => {
+  if (!content.BY_KEY.has(req.params.key)) return res.status(404).json({ error: 'Unknown field.' });
+  content.reset(req.params.key, req.user.id);
+  res.json({ ok: true, value: content.raw(req.params.key) });
+});
+
+router.get('/admin/content/:key/history', auth.requireAdmin, (req, res) => {
+  if (!content.BY_KEY.has(req.params.key)) return res.status(404).json({ error: 'Unknown field.' });
+  res.json({ history: content.history(req.params.key) });
+});
+
+router.post('/admin/content-history/:id/restore', auth.requireAdmin, (req, res) => {
+  const h = content.historyEntry(Number(req.params.id));
+  if (!h || !content.BY_KEY.has(h.key)) return res.status(404).json({ error: 'Version not found.' });
+  if (h.value === null) content.reset(h.key, req.user.id);
+  else content.set(h.key, h.value, req.user.id);
+  res.json({ ok: true, key: h.key, value: content.raw(h.key) });
+});
+
+router.post('/admin/content-preview', auth.requireAdmin, (req, res) => {
+  const { key, value } = req.body;
+  if (!content.BY_KEY.has(key) || typeof value !== 'string') return res.status(400).json({ error: 'Bad preview.' });
+  res.json({ html: content.preview(key, value) });
+});
+
+router.post('/admin/content-image', auth.requireAdmin, withUpload('image', 1), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose a picture to upload.' });
+  const [name] = saveImages([req.file]);
+  res.json({ url: `/uploads/${name}` });
 });
 
 // Errors thrown inside handlers (e.g. a bad image) become JSON responses.

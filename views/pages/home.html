@@ -1,7 +1,7 @@
 <section class="banner">
-  <div class="banner-img"><img src="/images/banner.png" alt="Patchwork, written in patchwork fabric letters" width="1600" height="900"></div>
-  <h1 class="banner-title">Hello!</h1>
-  <p class="banner-sub">Search your tag here!</p>
+  <div class="banner-img"><img src="{{c:home.banner_image}}" alt="Patchwork, written in patchwork fabric letters" width="1600" height="900"></div>
+  <h1 class="banner-title">{{c:home.banner_title}}</h1>
+  <p class="banner-sub">{{c:home.banner_sub}}</p>
   <form class="tag-search" role="search" id="tag-search-form">
     <label class="visually-hidden" for="tag-search">Search tags</label>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -14,13 +14,13 @@
     <span class="sparkle sparkle-1" aria-hidden="true">✦</span>
     <span class="sparkle sparkle-2" aria-hidden="true">✧</span>
     <div class="intro-frame">
-      <img src="/images/hero.png" alt="The Patchwork logo above four quilt patches: a leaf, Patchy the pig saying hi, sticky notes, and music" width="496" height="570">
+      <img src="{{c:home.hero_image}}" alt="The Patchwork logo above four quilt patches: a leaf, Patchy the pig saying hi, sticky notes, and music" width="496" height="570">
     </div>
   </div>
   <div class="intro-text">
-    <h2>Different Patches, Beautiful together</h2>
+    <h2>{{c:home.intro_title}}</h2>
     <div class="accent-rule" aria-hidden="true"></div>
-    <p id="mission">Patchwork is a neurodivergent-friendly community where people can share their interests, stories, experiences, advice, and any questions in whatever form feels most comfortable to them. Our mission is to bring people together with different communication styles, lived experiences, identities, and neurotypes to build genuine connections in a space where everyone feels safe, respected, and can express themselves freely without judgment.</p>
+    <div id="mission" class="mission">{{c:home.mission}}</div>
     <button type="button" class="btn-listen" data-listen="#mission">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>Listen
     </button>
@@ -30,37 +30,37 @@
 <section class="pillars">
   <div class="pillar pillar-green">
     <div class="pillar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 1 7 4 7 9a7 7 0 0 1-14 0c0-5 3-8 7-9Z"/><path d="M12 6v14"/></svg></div>
-    <h2>A Safe Space</h2>
-    <p>A safe, friendly area for all to share</p>
+    <h2>{{c:home.pillar1_title}}</h2>
+    <p>{{c:home.pillar1_text}}</p>
   </div>
   <div class="pillar pillar-pink">
     <div class="pillar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><circle cx="9" cy="12" r="1" class="fill"/><circle cx="15" cy="12" r="1" class="fill"/><path d="M9 5l1.5 2M15 5l-1.5 2"/></svg></div>
-    <h2>Creative Expression</h2>
-    <p>Patches that help you express your true self</p>
+    <h2>{{c:home.pillar2_title}}</h2>
+    <p>{{c:home.pillar2_text}}</p>
   </div>
   <div class="pillar pillar-yellow">
     <div class="pillar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/><rect x="13" y="9" width="7" height="7" rx="1.5"/><rect x="6" y="14" width="7" height="6" rx="1.5"/></svg></div>
-    <h2>Embracing Neurodiversity</h2>
-    <p>Celebrating all types of human beings</p>
+    <h2>{{c:home.pillar3_title}}</h2>
+    <p>{{c:home.pillar3_text}}</p>
   </div>
   <div class="pillar pillar-blue">
     <div class="pillar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></div>
-    <h2>Inclusion For All</h2>
-    <p>Building a world where everyone belongs.</p>
+    <h2>{{c:home.pillar4_title}}</h2>
+    <p>{{c:home.pillar4_text}}</p>
   </div>
 </section>
 
 <section class="learn-more">
-  <h2>Learn more!</h2>
-  <p>Click on the buttons to learn more!</p>
+  <h2>{{c:home.learn_title}}</h2>
+  <p>{{c:home.learn_sub}}</p>
   <div class="btn-row">
-    <a class="btn-pink" href="/terminology">Our Terminology</a>
-    <a class="btn-pink" href="/neurodivergent-conditions">Neurodivergent Conditions</a>
+    <a class="btn-pink" href="/terminology">{{c:terms.title}}</a>
+    <a class="btn-pink" href="/neurodivergent-conditions">{{c:conditions.title}}</a>
   </div>
 </section>
 
 <section class="tags" id="tags">
-  <h2>Our Tags</h2>
+  <h2>{{c:home.tags_title}}</h2>
   <div class="tag-grid" id="tag-grid">
 {{tagCards}}
   </div>

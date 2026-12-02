@@ -1,22 +1,14 @@
 <section class="page page-narrow team">
-  <h1>Meet our team!</h1>
-  <p class="lead">Meet the team that makes the magic happen!</p>
-  <!-- To add or change team members, edit this list. -->
+  <h1>{{c:team.title}}</h1>
+  <p class="lead">{{c:team.lead}}</p>
+  <!-- Team members are edited in Moderation → Edit site content. -->
   <ul class="team-grid">
-    <li><span class="avatar c1" aria-hidden="true">S</span>Saanvi</li>
-    <li><span class="avatar c2" aria-hidden="true">C</span>Chiara</li>
-    <li><span class="avatar c3" aria-hidden="true">K</span>Kinzie</li>
-    <li><span class="avatar c4" aria-hidden="true">A</span>Abiya</li>
-    <li><span class="avatar c1" aria-hidden="true">S</span>Stella</li>
-    <li><span class="avatar c2" aria-hidden="true">R</span>Riya</li>
-    <li><span class="avatar c3" aria-hidden="true">T</span>Teresa</li>
-    <li><span class="avatar c4" aria-hidden="true">S</span>Srishti</li>
-    <li><span class="avatar c1" aria-hidden="true">O</span>Otis</li>
+{{c:team.members}}
   </ul>
 
   <div class="mascot card">
-    <p class="mascot-title">Our mascot: Patchy</p>
-    <img src="/images/patchy.png" alt="Patchy, a pink pig with patchwork birthmarks" width="1200" height="853">
-    <a class="btn-pink" href="/patchy-s-story">Click here to learn about Patchy's story</a>
+    <p class="mascot-title">{{c:team.mascot_title}}</p>
+    <img src="{{c:team.mascot_image}}" alt="Patchy, a pink pig with patchwork birthmarks" width="1200" height="853">
+    <a class="btn-pink" href="/patchy-s-story">{{c:team.mascot_button}}</a>
   </div>
 </section>
