@@ -1,0 +1,166 @@
+# Patchwork
+
+A neurodivergent-friendly community site where people share patches (art, writing, questions, wins and more) in 12 tags, reply to each other, and upload images.
+
+This is a self-hosted port of the original Softr site (`patchwork-neuro.softr.app`). You own all of the code and data, and there are no user limits.
+
+## What's included
+
+| Page | URL |
+| --- | --- |
+| Home (banner, tag search, mission, the 12 tags) | `/` |
+| Tag boards: list of posts plus a "share a patch" form | `/tag/artwork`, `/tag/writing`, … |
+| A single post with replies | `/post/123` |
+| Our Team, plus Patchy the mascot | `/our-team` |
+| Patchy's Story | `/patchy-s-story` |
+| Feedback (embeds your Google Form) | `/form` |
+| Terminology glossary | `/terminology` |
+| Neurodivergent Conditions | `/neurodivergent-conditions` |
+| Log in / Sign up | `/login`, `/signup` |
+| Moderation (admins only) | `/admin` |
+
+Features:
+
+- **Reading preferences** on every page: text size (1x, 1.5x, 2x), weight, and font (Standard, Atkinson Hyperlegible, Lexend, OpenDyslexic). Each visitor's choice is saved in their own browser.
+- **Listen buttons** read text aloud with the browser's built-in voice.
+- **Accounts** need only a username and password, not an email address. Passwords are stored hashed.
+- **Posts** can have up to 4 images. **Replies** can have 1 image. Images can be JPG, PNG, GIF or WebP, up to 8 MB each. Files are checked by their contents, not just their names.
+- **Moderation:** people can delete their own posts and replies. Anyone logged in can **report** a post or reply. Admins see reports at `/admin`, can delete anything, and can suspend accounts.
+- **Old Softr links still work.** For example, `/lived-experience` redirects to `/tag/lived-experiences`.
+- Basic protection is built in: rate limits on posting and sign-ups, security headers, and blocking of cross-site requests.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) version 22.13 or newer. You have v24, which is fine.
+
+```powershell
+git clone https://github.com/WilliamOpenshaw/patchwork-website.git
+cd patchwork-website
+npm install
+npm start
+```
+
+Then open <http://localhost:3000>.
+
+To stop the site, press `Ctrl+C` in that window.
+
+### Make yourself an admin
+
+1. Go to `/signup` and create your account.
+2. Run this, using your username:
+
+   ```powershell
+   npm run make-admin -- yourusername
+   ```
+
+3. Refresh the site. A **Moderation** link appears in the menu.
+
+## Letting other people use it (hosting from your computer)
+
+When it's running, the site is at `http://localhost:3000` on your computer only. To let people on the internet reach it, the safest free option is **Cloudflare Tunnel**. It connects your computer to Cloudflare without opening any ports on your router, gives you https automatically, and hides your home IP address.
+
+### Quick test link (temporary, no account needed)
+
+```powershell
+winget install --id Cloudflare.cloudflared
+cloudflared tunnel --url http://localhost:3000
+```
+
+It prints a link like `https://random-words.trycloudflare.com` that anyone can open while both windows are running. The link changes every time, so use it for testing only.
+
+### Permanent address (free Cloudflare account and a domain)
+
+1. Buy a domain, or move one you already have, to Cloudflare. A domain costs roughly $10 a year.
+2. In the Cloudflare dashboard, go to **Zero Trust → Networks → Tunnels → Create a tunnel**. Pick **Cloudflared** and follow the Windows steps. They install the tunnel as a Windows service, so it starts on its own.
+3. Add a **public hostname**, such as `patchwork.yourdomain.com`, pointing to `http://localhost:3000`.
+
+### Keep the site running
+
+The site only works while your computer is on, awake and running `npm start`. To start it automatically when you log in:
+
+1. Open **Task Scheduler** and choose **Create Basic Task…**.
+2. Set the trigger to **When I log on**.
+3. Choose **Start a program**:
+   - Program: `C:\Program Files\nodejs\node.exe`
+   - Arguments: `server\index.js`
+   - Start in: the folder where you put this project, for example `C:\path\to\patchwork-website`
+4. In **Power & battery** settings, set sleep to **Never** while plugged in.
+
+If you later want the site up all the time without leaving your computer on, this same code runs on any small Node host, such as a $5 a month VPS, Render or Railway. Copy the `data/` folder across with it.
+
+## Why not GitHub Pages?
+
+GitHub Pages can only serve fixed files. It can't run a server, so it can't store accounts, posts, replies or uploaded images. Use **GitHub to store and version the code**, and run the site from your computer or a host.
+
+## Back up your community's data
+
+Everything people create lives in the `data/` folder:
+
+- `data/patchwork.db` holds accounts, posts and replies.
+- `data/uploads/` holds images.
+
+This folder is deliberately **not** stored in Git, because it's private user data.
+
+```powershell
+npm run backup
+```
+
+This copies everything into `backups/<date-time>/`. It's safe to run while the site is up. Copy backups somewhere else too, such as a USB drive or cloud storage.
+
+## Putting it on GitHub
+
+1. Create a **new empty repository** on GitHub. Don't add a README; this project already has one.
+2. Then run:
+
+   ```powershell
+   git add .
+   git commit -m "Patchwork site"
+   git branch -M main
+   git remote add origin https://github.com/YOUR-NAME/patchwork.git
+   git push -u origin main
+   ```
+
+`.gitignore` already keeps `node_modules/`, `data/` and `backups/` out of the repository.
+
+## Editing the site
+
+| To change… | Edit |
+| --- | --- |
+| Tag names and descriptions | `server/tags.js` |
+| Tag pictures | `public/images/tags/<tag>.png` |
+| Page text | `views/pages/*.html` (`home.html`, `our-team.html`, `patchy.html`, …) |
+| Menu and footer (shared by all pages) | `views/layout.html` |
+| Colors and layout | `public/css/style.css` (colors are at the top) |
+| Forum behaviour | `public/js/forum.js` (browser), `server/api.js` (server) |
+
+While editing, `npm run dev` restarts the server automatically when you save a file.
+
+### Settings
+
+You can set these environment variables before `npm start`:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `3000` | Port the site listens on |
+| `HOST` | `0.0.0.0` | Use `127.0.0.1` to allow only this computer and the tunnel |
+| `DATA_DIR` | `./data` | Where the database and uploads are stored |
+| `MAX_UPLOAD_MB` | `8` | Largest image size allowed |
+| `NODE_ENV` | (unset) | Set to `production` to cache pages for speed |
+
+Example, in PowerShell: `$env:HOST="127.0.0.1"; npm start`
+
+## Project layout
+
+```
+server/        Node.js server (Express + built-in SQLite)
+  index.js     pages, static files, security headers
+  api.js       forum and account API
+  auth.js      passwords and login sessions
+  db.js        database tables
+  uploads.js   image upload checks
+  tags.js      the 12 tags
+views/         HTML pages (layout.html wraps every page)
+public/        CSS, browser JavaScript and images
+scripts/       make-admin and backup helpers
+data/          (created automatically, not in Git) database and uploads
+```

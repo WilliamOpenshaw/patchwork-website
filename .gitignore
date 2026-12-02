@@ -1,0 +1,14 @@
+node_modules/
+
+# Live site data: the database (accounts, posts) and uploaded images.
+# Never commit these — they contain user data. Back them up with `npm run backup`.
+data/
+backups/
+
+.env
+*.log
+.DS_Store
+Thumbs.db
+
+# Local Claude Code preview config
+.claude/

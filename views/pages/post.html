@@ -1,0 +1,20 @@
+<section class="page page-narrow thread" id="thread" data-post="{{id}}">
+  <p class="crumbs"><a href="/" id="back-link">← Back</a></p>
+  <article class="card post-full" id="post"><p class="muted">Loading…</p></article>
+
+  <h2 class="replies-title" id="replies-title">Replies</h2>
+  <div class="comments" id="comments" aria-live="polite"></div>
+
+  <div class="card composer">
+    <p class="composer-guest" hidden>Want to reply? <a href="/login" data-next>Log in</a> or <a href="/signup" data-next>sign up</a>.</p>
+    <form id="comment-form" hidden>
+      <label for="comment-body">Write a reply</label>
+      <textarea id="comment-body" name="body" rows="3" maxlength="5000"></textarea>
+      <label for="comment-image">Image <span class="muted">(optional)</span></label>
+      <input id="comment-image" name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+      <div class="previews" id="comment-previews"></div>
+      <p class="form-error" role="alert"></p>
+      <button class="btn-primary" type="submit">Reply</button>
+    </form>
+  </div>
+</section>

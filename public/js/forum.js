@@ -1,0 +1,262 @@
+// Forum: tag boards (list + new post) and single post pages (replies).
+(function () {
+  var el = pw.el;
+
+  // Turns plain text into paragraphs, keeping line breaks and making links clickable.
+  function richText(text) {
+    var frag = document.createDocumentFragment();
+    String(text || '')
+      .split(/\n{2,}/)
+      .forEach(function (para) {
+        if (!para.trim()) return;
+        var p = el('p');
+        para.split('\n').forEach(function (line, i) {
+          if (i) p.appendChild(el('br'));
+          line.split(/(https?:\/\/[^\s<]+)/g).forEach(function (part, j) {
+            if (j % 2) p.appendChild(el('a', { href: part, rel: 'noopener nofollow ugc', target: '_blank', text: part }));
+            else if (part) p.appendChild(document.createTextNode(part));
+          });
+        });
+        frag.appendChild(p);
+      });
+    return frag;
+  }
+
+  function gallery(urls) {
+    if (!urls || !urls.length) return null;
+    return el(
+      'div',
+      { class: 'gallery count-' + Math.min(urls.length, 4) },
+      urls.map(function (u) {
+        return el('a', { href: u, target: '_blank', rel: 'noopener' }, el('img', { src: u, alt: 'Image shared by the author', loading: 'lazy' }));
+      })
+    );
+  }
+
+  function byline(username, created) {
+    return el('p', { class: 'byline' }, [
+      el('span', { class: 'avatar small', 'aria-hidden': 'true', text: username[0].toUpperCase() }),
+      el('strong', { text: '@' + username }),
+      ' · ',
+      el('time', { datetime: created, text: pw.when(created) }),
+    ]);
+  }
+
+  function actions(kind, id, canDelete, onDeleted) {
+    var bar = el('div', { class: 'item-actions' });
+    if (pw.me) {
+      bar.appendChild(
+        el('button', {
+          type: 'button',
+          class: 'link-btn',
+          text: 'Report',
+          onclick: async function (e) {
+            var reason = prompt('What is wrong with this ' + (kind === 'post' ? 'post' : 'reply') + '? (optional)');
+            if (reason === null) return;
+            try {
+              await pw.api('/api/report', { method: 'POST', body: { kind: kind, id: id, reason: reason } });
+              e.target.textContent = 'Reported — thank you';
+              e.target.disabled = true;
+            } catch (ex) {
+              alert(ex.message);
+            }
+          },
+        })
+      );
+    }
+    if (canDelete) {
+      bar.appendChild(
+        el('button', {
+          type: 'button',
+          class: 'link-btn danger',
+          text: 'Delete',
+          onclick: async function () {
+            if (!confirm('Delete this ' + (kind === 'post' ? 'post and all its replies' : 'reply') + '? This cannot be undone.')) return;
+            try {
+              await pw.api('/api/' + (kind === 'post' ? 'posts/' : 'comments/') + id, { method: 'DELETE' });
+              onDeleted();
+            } catch (ex) {
+              alert(ex.message);
+            }
+          },
+        })
+      );
+    }
+    return bar;
+  }
+
+  // Show thumbnails of chosen files before posting.
+  function previewFiles(input, box, max) {
+    input.addEventListener('change', function () {
+      box.replaceChildren();
+      var files = Array.from(input.files);
+      var err = input.form.querySelector('.form-error');
+      err.textContent = files.length > max ? 'You can attach up to ' + max + ' images.' : '';
+      files.slice(0, max).forEach(function (f) {
+        box.appendChild(el('img', { src: URL.createObjectURL(f), alt: 'Preview of ' + f.name }));
+      });
+    });
+  }
+
+  function showComposer(form) {
+    var guest = form.parentElement.querySelector('.composer-guest');
+    pw.ready.then(function (user) {
+      if (user && !user.banned) form.hidden = false;
+      else guest.hidden = false;
+    });
+  }
+
+  async function submitForm(form, url, after) {
+    var err = form.querySelector('.form-error');
+    var btn = form.querySelector('button[type=submit]');
+    err.textContent = '';
+    btn.disabled = true;
+    btn.dataset.text = btn.dataset.text || btn.textContent;
+    btn.textContent = 'Sending…';
+    try {
+      var data = await pw.api(url, { method: 'POST', body: new FormData(form) });
+      form.reset();
+      form.querySelectorAll('.previews').forEach(function (p) {
+        p.replaceChildren();
+      });
+      after(data);
+    } catch (ex) {
+      err.textContent = ex.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = btn.dataset.text;
+    }
+  }
+
+  // =========================== tag board ===========================
+  var board = document.getElementById('board');
+  if (board) {
+    var slug = board.dataset.tag;
+    var list = document.getElementById('post-list');
+    var more = document.getElementById('load-more');
+    var empty = document.getElementById('no-posts');
+    var oldest = null;
+
+    function postCard(p) {
+      var href = '/post/' + p.id;
+      var thumb = p.images[0]
+        ? el('a', { href: href, class: 'post-thumb', tabindex: '-1', 'aria-hidden': 'true' }, el('img', { src: p.images[0], alt: '', loading: 'lazy' }))
+        : null;
+      var excerpt = p.excerpt.length >= 280 ? p.excerpt + '…' : p.excerpt;
+      return el('article', { class: 'card post-card' }, [
+        thumb,
+        el('div', { class: 'post-card-body' }, [
+          el('h2', {}, el('a', { href: href, text: p.title })),
+          byline(p.username, p.created_at),
+          excerpt ? el('p', { class: 'excerpt', text: excerpt }) : null,
+          el('p', { class: 'meta' }, [
+            el('a', { href: href + '#comments', text: p.comment_count + (p.comment_count === 1 ? ' reply' : ' replies') }),
+            p.images.length > 1 ? ' · ' + p.images.length + ' images' : '',
+          ]),
+        ]),
+      ]);
+    }
+
+    async function loadPosts() {
+      more.disabled = true;
+      try {
+        var data = await pw.api('/api/tags/' + slug + '/posts' + (oldest ? '?before=' + oldest : ''));
+        data.posts.forEach(function (p) {
+          list.appendChild(postCard(p));
+          oldest = p.id;
+        });
+        empty.hidden = list.children.length > 0;
+        more.hidden = !data.more;
+      } catch (ex) {
+        list.appendChild(el('p', { class: 'form-error', text: ex.message }));
+      }
+      more.disabled = false;
+    }
+    more.addEventListener('click', loadPosts);
+    loadPosts();
+
+    var form = document.getElementById('post-form');
+    showComposer(form);
+    previewFiles(document.getElementById('post-images'), document.getElementById('post-previews'), 4);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitForm(form, '/api/tags/' + slug + '/posts', function (d) {
+        location.href = '/post/' + d.id;
+      });
+    });
+  }
+
+  // =========================== single post ===========================
+  var thread = document.getElementById('thread');
+  if (thread) {
+    var id = thread.dataset.post;
+    var postBox = document.getElementById('post');
+    var commentsBox = document.getElementById('comments');
+    var title = document.getElementById('replies-title');
+
+    async function loadThread() {
+      try {
+        await pw.ready;
+        var data = await pw.api('/api/posts/' + id);
+        var p = data.post;
+        document.title = p.title + ' · Patchwork';
+        var back = document.getElementById('back-link');
+        back.href = '/tag/' + p.tag;
+        back.textContent = '← Back to ' + p.tag_name;
+        postBox.replaceChildren(
+          el('h1', { text: p.title }),
+          byline(p.username, p.created_at),
+          el('div', { class: 'post-body', id: 'post-body' }, richText(p.body)),
+          gallery(p.images),
+          el('div', { class: 'post-foot' }, [
+            p.body
+              ? el('button', { type: 'button', class: 'btn-listen', 'data-listen': '#post-body' }, [
+                  el('span', { 'aria-hidden': 'true', text: '🔊 ' }),
+                  'Listen',
+                ])
+              : null,
+            actions('post', p.id, p.can_delete, function () {
+              location.href = '/tag/' + p.tag;
+            }),
+          ])
+        );
+        title.textContent = data.comments.length
+          ? data.comments.length + (data.comments.length === 1 ? ' Reply' : ' Replies')
+          : 'No replies yet';
+        commentsBox.replaceChildren.apply(
+          commentsBox,
+          data.comments.map(function (c) {
+            var node = el('article', { class: 'card comment', id: 'c' + c.id }, [
+              byline(c.username, c.created_at),
+              el('div', { class: 'comment-body' }, richText(c.body)),
+              c.image ? gallery([c.image]) : null,
+            ]);
+            node.appendChild(
+              actions('comment', c.id, c.can_delete, function () {
+                loadThread();
+              })
+            );
+            return node;
+          })
+        );
+      } catch (ex) {
+        postBox.replaceChildren(el('h1', { text: 'Post not found' }), el('p', { text: ex.message }));
+        document.querySelector('.thread .composer').hidden = true;
+        title.hidden = true;
+      }
+    }
+    loadThread();
+
+    var cform = document.getElementById('comment-form');
+    showComposer(cform);
+    previewFiles(document.getElementById('comment-image'), document.getElementById('comment-previews'), 1);
+    cform.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitForm(cform, '/api/posts/' + id + '/comments', async function () {
+        await loadThread();
+        var last = commentsBox.lastElementChild;
+        if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  }
+})();

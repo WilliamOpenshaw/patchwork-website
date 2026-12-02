@@ -1,0 +1,25 @@
+{
+  "name": "patchwork",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Patchwork: a neurodivergent-friendly community site with a forum and image uploads. Self-hosted.",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "make-admin": "node scripts/make-admin.js",
+    "backup": "node scripts/backup.js"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.0",
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/lexend": "^5.3.0",
+    "@fontsource/opendyslexic": "^5.3.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  }
+}

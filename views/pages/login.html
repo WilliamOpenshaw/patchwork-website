@@ -1,0 +1,16 @@
+<section class="page auth">
+  <div class="card auth-card">
+    <img src="/images/patchy.png" alt="" width="1200" height="853" class="auth-art">
+    <h1>Welcome back</h1>
+    <p class="muted">Log in to continue</p>
+    <form id="auth-form" data-action="login">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p class="form-error" role="alert"></p>
+      <button class="btn-primary" type="submit">Log in</button>
+    </form>
+    <p>Don't have an account? <a href="/signup" data-next>Sign up</a></p>
+  </div>
+</section>
