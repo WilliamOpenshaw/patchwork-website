@@ -3,13 +3,14 @@
     <img src="/images/patchy.png" alt="" width="1200" height="853" class="auth-art">
     <h1>Join Patchwork</h1>
     <p class="muted">Pick a username. You don't need an email address.</p>
-    <form id="auth-form" data-action="signup">
+    <form id="auth-form" data-action="signup" method="post" action="/signup">
+      <input type="hidden" name="next" value="{{next}}">
       <label for="username">Username <span class="muted">(3–24 letters, numbers, _ . -)</span></label>
-      <input id="username" name="username" autocomplete="username" pattern="[A-Za-z0-9_.\-]{3,24}" required>
+      <input id="username" name="username" value="{{username}}" autocomplete="username" pattern="[A-Za-z0-9_.\-]{3,24}" required>
       <label for="password">Password <span class="muted">(at least 8 characters)</span></label>
       <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
       <label class="check"><input type="checkbox" required> I'll be kind and respectful to everyone here.</label>
-      <p class="form-error" role="alert"></p>
+      <p class="form-error" role="alert">{{error}}</p>
       <button class="btn-primary" type="submit">Create account</button>
     </form>
     <p>Already have an account? <a href="/login" data-next>Log in</a></p>

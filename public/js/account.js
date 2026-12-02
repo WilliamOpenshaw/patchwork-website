@@ -12,9 +12,9 @@
         method: 'POST',
         body: { username: form.username.value, password: form.password.value },
       });
-      var next = new URLSearchParams(location.search).get('next') || '/';
+      var next = form.next.value || new URLSearchParams(location.search).get('next') || '/';
       // Only allow same-site paths.
-      location.href = /^\/(?!\/)/.test(next) ? next : '/';
+      location.href = /^\/(?![\/\\])/.test(next) ? next : '/';
     } catch (ex) {
       err.textContent = ex.message;
       btn.disabled = false;

@@ -27,6 +27,11 @@ function limit(name, max, windowMs) {
     const now = Date.now();
     const list = (hits.get(key) || []).filter((t) => now - t < windowMs);
     if (list.length >= max) {
+      // HTML form fallback (not under /api): let the page show the message.
+      if (req.baseUrl !== '/api') {
+        req.rateLimited = true;
+        return next();
+      }
       return res.status(429).json({ error: 'Slow down a little! Please try again in a few minutes.' });
     }
     list.push(now);
@@ -59,32 +64,46 @@ const canModify = (user, ownerId) => !!user && (user.role === 'admin' || user.id
 
 router.get('/me', (req, res) => res.json({ user: req.user }));
 
-router.post('/signup', limit('signup', 5, 60 * 60 * 1000), (req, res) => {
+// Shared by the JSON API below and the plain HTML form fallback in index.js.
+// Each returns null on success (session cookie set) or { status, error }.
+function signup(req, res) {
   const username = clean(req.body.username, 40);
   const password = String(req.body.password || '');
   if (!/^[A-Za-z0-9_.-]{3,24}$/.test(username)) {
-    return res.status(400).json({ error: 'Usernames are 3–24 characters: letters, numbers, _ . or -' });
+    return { status: 400, error: 'Usernames are 3–24 characters: letters, numbers, _ . or -' };
   }
-  if (password.length < 8) return res.status(400).json({ error: 'Passwords need at least 8 characters.' });
+  if (password.length < 8) return { status: 400, error: 'Passwords need at least 8 characters.' };
   if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) {
-    return res.status(409).json({ error: 'That username is taken.' });
+    return { status: 409, error: 'That username is taken.' };
   }
   const { lastInsertRowid } = db
     .prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')
     .run(username, auth.hashPassword(password));
   auth.createSession(res, req, Number(lastInsertRowid));
-  res.json({ ok: true });
-});
+  return null;
+}
 
-router.post('/login', limit('login', 10, 10 * 60 * 1000), (req, res) => {
+function login(req, res) {
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(clean(req.body.username, 40));
   if (!user || !auth.checkPassword(String(req.body.password || ''), user.password_hash)) {
-    return res.status(401).json({ error: 'Wrong username or password.' });
+    return { status: 401, error: 'Wrong username or password.' };
   }
-  if (user.banned) return res.status(403).json({ error: 'This account has been suspended.' });
+  if (user.banned) return { status: 403, error: 'This account has been suspended.' };
   auth.createSession(res, req, user.id);
+  return null;
+}
+
+const signupLimit = limit('signup', 5, 60 * 60 * 1000);
+const loginLimit = limit('login', 10, 10 * 60 * 1000);
+
+const asJson = (fn) => (req, res) => {
+  const fail = fn(req, res);
+  if (fail) return res.status(fail.status).json({ error: fail.error });
   res.json({ ok: true });
-});
+};
+
+router.post('/signup', signupLimit, asJson(signup));
+router.post('/login', loginLimit, asJson(login));
 
 router.post('/logout', (req, res) => {
   auth.destroySession(req, res);
@@ -285,3 +304,4 @@ router.use((err, _req, res, _next) => {
 });
 
 module.exports = router;
+module.exports.forms = { signup, login, signupLimit, loginLimit };

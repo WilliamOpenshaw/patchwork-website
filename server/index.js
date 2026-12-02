@@ -103,8 +103,46 @@ app.get('/terminology', (_req, res) => render(res, 'terminology', { title: 'Term
 app.get('/neurodivergent-conditions', (_req, res) =>
   render(res, 'conditions', { title: 'Neurodivergent Conditions', active: 'resources' })
 );
-app.get('/login', (_req, res) => render(res, 'login', { title: 'Log in', scripts: ['account'] }));
-app.get('/signup', (_req, res) => render(res, 'signup', { title: 'Sign up', scripts: ['account'] }));
+// Log in / sign up. The pages' script normally sends these through the API,
+// but the forms also work as plain HTML POSTs (no JavaScript needed), so a
+// password never ends up in the address bar.
+const safeNext = (n) => (typeof n === 'string' && /^\/(?![\/\\])/.test(n) && !/^\/(login|signup)\b/.test(n) ? n : '/');
+
+function authPage(page, title) {
+  return (req, res, extra = {}) =>
+    render(res, page, {
+      title,
+      scripts: ['account'],
+      status: extra.status,
+      vars: {
+        next: esc(safeNext(req.body?.next ?? req.query.next)),
+        username: esc(req.body?.username ?? ''),
+        error: esc(extra.error ?? ''),
+      },
+    });
+}
+const loginPage = authPage('login', 'Log in');
+const signupPage = authPage('signup', 'Sign up');
+
+function formPost(action, limiter, page) {
+  return [
+    express.urlencoded({ extended: false, limit: '10kb' }),
+    limiter,
+    (req, res) => {
+      if (req.rateLimited) {
+        return page(req, res, { status: 429, error: 'Slow down a little! Please try again in a few minutes.' });
+      }
+      const fail = action(req, res);
+      if (fail) return page(req, res, fail);
+      res.redirect(303, safeNext(req.body.next));
+    },
+  ];
+}
+
+app.get('/login', (req, res) => loginPage(req, res));
+app.get('/signup', (req, res) => signupPage(req, res));
+app.post('/login', ...formPost(api.forms.login, api.forms.loginLimit, loginPage));
+app.post('/signup', ...formPost(api.forms.signup, api.forms.signupLimit, signupPage));
 app.get('/admin', (_req, res) => render(res, 'admin', { title: 'Moderation', scripts: ['admin'] }));
 
 app.get('/tag/:slug', (req, res, next) => {
