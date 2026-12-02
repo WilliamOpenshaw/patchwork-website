@@ -149,11 +149,38 @@ Everything people create lives in the `data/` folder:
 
 This folder is deliberately **not** stored in Git, because it's private user data.
 
+Everything stays on your computer. The only exceptions: answers to the Feedback survey go to Google Forms, and each visitor's reading preferences are saved in their own browser.
+
+**Back up now:**
+
 ```powershell
 npm run backup
 ```
 
-This copies everything into `backups/<date-time>/`. It's safe to run while the site is up. Copy backups somewhere else too, such as a USB drive or cloud storage.
+This copies everything into `backups/<date>_<time>/` and keeps the newest 14 backups (use `npm run backup -- --keep 30` to keep more, or `--keep 0` to keep all). It's safe to run while the site is up.
+
+**Back up automatically every day:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-daily-backup.ps1
+```
+
+This creates a scheduled task called **Patchwork Backup** that runs every day at 3:00 AM. If the computer is off or asleep at that time, the backup runs as soon as possible afterwards. Results are logged to `backups/backup.log`.
+
+| Do this | Command |
+| --- | --- |
+| Back up right now | `Start-ScheduledTask -TaskName "Patchwork Backup"` |
+| See the backup log | `Get-Content backups\backup.log -Tail 10` |
+| Change the time | `powershell -ExecutionPolicy Bypass -File scripts\install-daily-backup.ps1 -At 1:30AM` |
+| Turn off daily backups | `Unregister-ScheduledTask -TaskName "Patchwork Backup" -Confirm:$false` |
+
+**Restore a backup:**
+
+1. Stop the site: `Stop-ScheduledTask -TaskName Patchwork`
+2. In `data/`, delete `patchwork.db-wal` and `patchwork.db-shm` if they exist. Then copy `patchwork.db` and the `uploads` folder from the backup into `data/`, replacing what's there.
+3. Start the site again: `Start-ScheduledTask -TaskName Patchwork`
+
+Backups live on the same computer as the site, so a dead drive would take both. Copy the `backups` folder to a USB drive or cloud storage now and then.
 
 ## Putting it on GitHub
 
