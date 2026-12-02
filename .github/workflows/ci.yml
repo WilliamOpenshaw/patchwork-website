@@ -1,0 +1,60 @@
+# Checks every pull request (and every push to main) before it can reach the
+# live site. Runs on GitHub's computers, not yours, and has read-only access.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [24]
+        include:
+          - os: ubuntu-latest
+            node: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Check every JavaScript file parses
+        shell: bash
+        run: |
+          for f in server/*.js scripts/*.js public/js/*.js test/*.js; do
+            node --check "$f" || exit 1
+          done
+      - run: npm test
+
+  safety:
+    name: No user data or secrets committed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for files that must never be in Git
+        shell: bash
+        run: |
+          bad=$(git ls-files | grep -E '^(data|backups)/|\.(db|sqlite|sqlite3)(-wal|-shm)?$|(^|/)\.env$|server\.log' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These files contain site data or secrets and must not be committed:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "OK: no database, uploads, backups, logs or .env files in the repo."

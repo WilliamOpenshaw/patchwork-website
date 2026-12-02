@@ -1,0 +1,129 @@
+# Changing Patchwork's code
+
+This guide is for admins and helpers who are comfortable editing code, by hand
+or with an AI assistant such as Claude, Gemini, Copilot or Cursor.
+
+**Only want to change words or pictures?** You don't need any of this. Use
+**Moderation → Edit site content** on the site itself.
+
+## How a change reaches the live site
+
+```
+your computer ──push──▶ branch on GitHub ──pull request──▶ automatic checks
+                                                                 │
+                       live site ◀── owner runs update ◀── owner reviews & merges
+```
+
+1. You make the change on a **branch** (never directly on `main`).
+2. You open a **pull request**. GitHub runs the tests automatically (the
+   **Checks** workflow). A green tick means they passed.
+3. The site owner reviews and merges it. **Nothing reaches the live site until
+   the owner merges it and runs the update script.** The live site runs on the
+   owner's own computer, so every merged line of code runs there. That's why
+   every change gets a human review, even small ones.
+
+## One-time setup
+
+You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.13 or newer,
+and a GitHub account. The owner can add you as a collaborator. If you're not
+one, fork the repository on GitHub and work in your fork instead.
+
+```powershell
+git clone https://github.com/WilliamOpenshaw/patchwork-website.git
+cd patchwork-website
+npm install
+```
+
+## Making a change
+
+```powershell
+git switch main
+git pull
+git switch -c short-description-of-change
+npm run dev
+```
+
+`npm run dev` runs your own private copy of the site at <http://localhost:3000>.
+It restarts when you save a file. Your copy has its own empty database in
+`data/`, which never touches the real site's members or posts.
+
+To try admin features on your copy, sign up there and then run
+`npm run make-admin -- yourname`.
+
+When it works:
+
+```powershell
+npm test
+git add -A
+git commit -m "Say what changed and why"
+git push -u origin HEAD
+```
+
+Then open the link Git prints (or use the **Compare & pull request** button on
+GitHub), fill in the checklist, and wait for the checks and a review.
+
+## Ground rules
+
+- **Never commit `data/` or `backups/`.** They hold members' accounts, posts and
+  pictures. `.gitignore` already excludes them, and the checks fail if one slips in.
+- **No passwords, tokens or keys in the code.**
+- **Keep the site friendly to its community.** Use plain, kind wording and
+  readable layouts. Keep the reading preferences (text size, fonts) and the
+  Listen buttons working. Check your change at 2x text size and with the
+  OpenDyslexic font.
+- **Keep it simple.** No build step, no front-end framework. Avoid adding a new
+  npm package unless it's clearly worth it, and say why in the pull request.
+- **Add or update a test** in `test/` when you change how something behaves.
+- **Small pull requests** are easier to review than big ones.
+
+## Security rules the code relies on
+
+Reviewers check these on every pull request:
+
+- **No inline JavaScript.** The site's Content Security Policy blocks
+  `<script>…</script>` blocks and `onclick="…"` attributes. Put scripts in
+  `public/js/` and attach handlers with `addEventListener`.
+- **Escape anything users or admins typed** before putting it into HTML. Use
+  `esc()` in `server/index.js`, `markup.js` on the server, and `pw.el(...)` /
+  `textContent` in the browser, never `innerHTML` with user text.
+- **New API routes** go in `server/api.js`. Use `auth.requireUser` or
+  `auth.requireAdmin` as needed. Non-GET requests must come from the site's own
+  JavaScript (`pw.api`), which sends the `X-Requested-With: patchwork` header.
+- **Uploads** go through `server/uploads.js`, which checks a file's real
+  contents, not just its name.
+- **Database queries** use `db.prepare(... ? ...)` placeholders. Never build SQL
+  by joining strings.
+
+## Using an AI assistant
+
+AI assistants are welcome. The same review applies to everything they write.
+
+- The repository includes [`AGENTS.md`](AGENTS.md), with instructions most
+  coding assistants read automatically (Claude Code reads it through
+  `CLAUDE.md`, Gemini CLI through `GEMINI.md`). It tells them how the project
+  works and the rules above.
+- **Read the whole diff yourself before you push.** You're responsible for the
+  change, not the assistant.
+- **Run it.** Click through the change in `npm run dev`, and run `npm test`.
+- **Never give an assistant the live site's data**, such as copies of `data/` or
+  `backups/`, or members' details. Your local copy's test data is fine.
+- In the pull request, tick the box saying an AI assistant helped. This isn't a
+  judgement; it just tells the reviewer to look closely.
+
+## For the owner: reviewing and publishing
+
+1. Read the pull request's changes (**Files changed** tab), checking the
+   security rules above. Make sure the checks are green.
+2. To try it before merging:
+   `gh pr checkout 123`, then `npm install` and `npm run dev`. Use a different
+   port if the live site is running: `$env:PORT=3001; npm run dev`.
+3. Merge it on GitHub.
+4. Publish it to the live site:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\update-site.ps1
+   ```
+
+   This backs up the site's data, downloads the merged code, runs the tests and
+   restarts the site. If the tests fail, it puts the previous version back and
+   leaves the site as it was.

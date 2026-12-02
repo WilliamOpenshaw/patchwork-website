@@ -216,6 +216,16 @@ to get the newest editor.
 
 ### In the code
 
+Code changes go through GitHub pull requests, with automatic tests and the
+owner's review, whether they're written by hand or with an AI assistant. See
+**[CONTRIBUTING.md](CONTRIBUTING.md)** for the step-by-step workflow, and
+[AGENTS.md](AGENTS.md) for the rules AI assistants follow. After merging, the
+owner publishes to the live site with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\update-site.ps1
+```
+
 | To change… | Edit |
 | --- | --- |
 | Which fields admins can edit, and their original wording | `server/content.js` |
@@ -226,6 +236,7 @@ to get the newest editor.
 | Forum behaviour | `public/js/forum.js` (browser), `server/api.js` (server) |
 
 While editing, `npm run dev` restarts the server automatically when you save a file.
+`npm test` runs the automated checks against a throwaway copy of the site.
 
 ### Settings
 
@@ -255,6 +266,8 @@ server/        Node.js server (Express + built-in SQLite)
   tags.js      the 12 tags
 views/         HTML pages (layout.html wraps every page)
 public/        CSS, browser JavaScript and images
-scripts/       make-admin, backup, and auto-start helpers
+scripts/       make-admin, backup, auto-start and update-site helpers
+test/          automated tests (npm test)
+.github/       GitHub checks, pull request template, code owners
 data/          (created automatically, not in Git) database and uploads
 ```
