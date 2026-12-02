@@ -216,8 +216,9 @@ to get the newest editor.
 
 ### In the code
 
-Code changes go through GitHub pull requests, with automatic tests and the
-owner's review, whether they're written by hand or with an AI assistant. See
+Code changes go through GitHub pull requests that collaborators merge
+themselves once the automatic tests pass, whether the code is written by hand
+or with an AI assistant. See
 **[CONTRIBUTING.md](CONTRIBUTING.md)** for the step-by-step workflow, and
 [AGENTS.md](AGENTS.md) for the rules AI assistants follow. After merging, the
 owner publishes to the live site with:
@@ -268,6 +269,6 @@ views/         HTML pages (layout.html wraps every page)
 public/        CSS, browser JavaScript and images
 scripts/       make-admin, backup, auto-start and update-site helpers
 test/          automated tests (npm test)
-.github/       GitHub checks, pull request template, code owners
+.github/       GitHub checks and pull request template
 data/          (created automatically, not in Git) database and uploads
 ```

@@ -11,16 +11,18 @@ or with an AI assistant such as Claude, Gemini, Copilot or Cursor.
 ```
 your computer ──push──▶ branch on GitHub ──pull request──▶ automatic checks
                                                                  │
-                       live site ◀── owner runs update ◀── owner reviews & merges
+                       live site ◀── owner runs update ◀── you merge it
 ```
 
-1. You make the change on a **branch** (never directly on `main`).
+1. You make the change on a **branch**. GitHub doesn't allow pushing straight
+   to `main`.
 2. You open a **pull request**. GitHub runs the tests automatically (the
    **Checks** workflow). A green tick means they passed.
-3. The site owner reviews and merges it. **Nothing reaches the live site until
-   the owner merges it and runs the update script.** The live site runs on the
-   owner's own computer, so every merged line of code runs there. That's why
-   every change gets a human review, even small ones.
+3. When all the checks pass, **you merge it yourself**. No approval is needed.
+   Ask someone to look first if you'd like a second opinion.
+4. The site owner publishes merged changes to the live site with the update
+   script. The live site runs on the owner's own computer, so every merged line
+   of code runs there.
 
 ## One-time setup
 
@@ -60,7 +62,8 @@ git push -u origin HEAD
 ```
 
 Then open the link Git prints (or use the **Compare & pull request** button on
-GitHub), fill in the checklist, and wait for the checks and a review.
+GitHub), fill in the checklist, and wait for the checks. When they're all
+green, click **Merge pull request**.
 
 ## Ground rules
 
@@ -74,11 +77,11 @@ GitHub), fill in the checklist, and wait for the checks and a review.
 - **Keep it simple.** No build step, no front-end framework. Avoid adding a new
   npm package unless it's clearly worth it, and say why in the pull request.
 - **Add or update a test** in `test/` when you change how something behaves.
-- **Small pull requests** are easier to review than big ones.
+- **Small pull requests** are easier to follow, and to undo if needed.
 
 ## Security rules the code relies on
 
-Reviewers check these on every pull request:
+Check these yourself before merging, since nobody else has to:
 
 - **No inline JavaScript.** The site's Content Security Policy blocks
   `<script>…</script>` blocks and `onclick="…"` attributes. Put scripts in
@@ -96,7 +99,7 @@ Reviewers check these on every pull request:
 
 ## Using an AI assistant
 
-AI assistants are welcome. The same review applies to everything they write.
+AI assistants are welcome. You're responsible for everything they write.
 
 - The repository includes [`AGENTS.md`](AGENTS.md), with instructions most
   coding assistants read automatically (Claude Code reads it through
@@ -107,18 +110,18 @@ AI assistants are welcome. The same review applies to everything they write.
 - **Run it.** Click through the change in `npm run dev`, and run `npm test`.
 - **Never give an assistant the live site's data**, such as copies of `data/` or
   `backups/`, or members' details. Your local copy's test data is fine.
-- In the pull request, tick the box saying an AI assistant helped. This isn't a
-  judgement; it just tells the reviewer to look closely.
+- In the pull request, tick the box saying an AI assistant helped, so others
+  know if something needs a closer look later.
 
-## For the owner: reviewing and publishing
+## For the owner: publishing to the live site
 
-1. Read the pull request's changes (**Files changed** tab), checking the
-   security rules above. Make sure the checks are green.
-2. To try it before merging:
+Merged changes aren't live until you publish them. Before you do, it's worth a
+glance at what's new: the script lists every change it's about to publish.
+
+1. To try a change first:
    `gh pr checkout 123`, then `npm install` and `npm run dev`. Use a different
    port if the live site is running: `$env:PORT=3001; npm run dev`.
-3. Merge it on GitHub.
-4. Publish it to the live site:
+2. Publish it to the live site:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\update-site.ps1
