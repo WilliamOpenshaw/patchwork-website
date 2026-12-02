@@ -57,34 +57,82 @@ To stop the site, press `Ctrl+C` in that window.
 
 ## Letting other people use it (hosting from your computer)
 
-When it's running, the site is at `http://localhost:3000` on your computer only. To let people on the internet reach it, the safest free option is **Cloudflare Tunnel**. It connects your computer to Cloudflare without opening any ports on your router, gives you https automatically, and hides your home IP address.
+When it's running, the site is at `http://localhost:3000` on your computer only. A **tunnel** lets people on the internet reach it without opening any ports on your router, and gives you https automatically.
 
-### Quick test link (temporary, no account needed)
+### Option 1: Tailscale Funnel (free, permanent address, no card)
+
+Your address looks like `https://patchwork.tailXXXX.ts.net`.
+
+1. Install Tailscale and sign in:
+
+   ```powershell
+   winget install --id Tailscale.Tailscale
+   tailscale login
+   ```
+
+2. Give this computer a nicer name inside Tailscale. This sets the first part of the address:
+
+   ```powershell
+   tailscale set --hostname=patchwork
+   ```
+
+3. Put the site on the internet:
+
+   ```powershell
+   tailscale funnel --bg 3000
+   ```
+
+   The first time, it prints a link to turn Funnel on for your account. Open it and click **Enable**, then run the command again. Funnel remembers this setting and turns itself back on after a reboot.
+
+| Do this | Command |
+| --- | --- |
+| Check what's shared | `tailscale funnel status` |
+| Take the site offline (it keeps running locally) | `tailscale funnel --https=443 off` |
+| Put it back online | `tailscale funnel --bg 3000` |
+
+Downsides: you can't choose the whole address, bandwidth is limited (fine for a small community), and there's no caching or attack protection in front of your computer.
+
+### Option 2: Cloudflare Tunnel (needs a domain, about $10 a year)
+
+**Quick test link** (temporary, no account needed):
 
 ```powershell
 winget install --id Cloudflare.cloudflared
 cloudflared tunnel --url http://localhost:3000
 ```
 
-It prints a link like `https://random-words.trycloudflare.com` that anyone can open while both windows are running. The link changes every time, so use it for testing only.
+It prints a link like `https://random-words.trycloudflare.com`. The link changes every time, so use it for testing only.
 
-### Permanent address (free Cloudflare account and a domain)
+**Permanent address:**
 
-1. Buy a domain, or move one you already have, to Cloudflare. A domain costs roughly $10 a year.
-2. In the Cloudflare dashboard, go to **Zero Trust → Networks → Tunnels → Create a tunnel**. Pick **Cloudflared** and follow the Windows steps. They install the tunnel as a Windows service, so it starts on its own.
-3. Add a **public hostname**, such as `patchwork.yourdomain.com`, pointing to `http://localhost:3000`.
+1. Buy a domain in Cloudflare, or move one you already own there.
+2. Go to **Zero Trust → Networks → Tunnels → Create a tunnel**, pick **Cloudflared**, and follow the Windows steps. They install the tunnel as a Windows service.
+3. Add a **public hostname**, for example `patchwork.yourdomain.com`, pointing to `http://localhost:3000`.
 
-### Keep the site running
+### Keep the site running (auto-start)
 
-The site only works while your computer is on, awake and running `npm start`. To start it automatically when you log in:
+The site only works while your computer is on, awake and running the site. To start it automatically, hidden in the background, every time you log in to Windows:
 
-1. Open **Task Scheduler** and choose **Create Basic Task…**.
-2. Set the trigger to **When I log on**.
-3. Choose **Start a program**:
-   - Program: `C:\Program Files\nodejs\node.exe`
-   - Arguments: `server\index.js`
-   - Start in: the folder where you put this project, for example `C:\path\to\patchwork-website`
-4. In **Power & battery** settings, set sleep to **Never** while plugged in.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
+```
+
+This creates a scheduled task called **Patchwork** that runs `scripts/start-patchwork.ps1`. That script:
+
+- only accepts connections from this computer and the tunnel (`HOST=127.0.0.1`)
+- restarts the site within about 5 seconds if it ever crashes
+- writes its output to `data/server.log`
+
+| Do this | Command |
+| --- | --- |
+| Stop the site | `Stop-ScheduledTask -TaskName Patchwork` |
+| Start the site | `Start-ScheduledTask -TaskName Patchwork` |
+| See the latest log lines | `Get-Content data\server.log -Tail 20` |
+| Turn off auto-start | `Unregister-ScheduledTask -TaskName Patchwork -Confirm:$false` |
+
+After you change the code or `git pull` updates, stop and start the site so the changes take effect.
+
+Also set your PC to never sleep while plugged in: **Settings → System → Power & battery**.
 
 If you later want the site up all the time without leaving your computer on, this same code runs on any small Node host, such as a $5 a month VPS, Render or Railway. Copy the `data/` folder across with it.
 
@@ -161,6 +209,6 @@ server/        Node.js server (Express + built-in SQLite)
   tags.js      the 12 tags
 views/         HTML pages (layout.html wraps every page)
 public/        CSS, browser JavaScript and images
-scripts/       make-admin and backup helpers
+scripts/       make-admin, backup, and auto-start helpers
 data/          (created automatically, not in Git) database and uploads
 ```
