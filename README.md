@@ -142,7 +142,7 @@ Keep the `patchwork` folder in your home folder (for example `~/patchwork`), not
 sh scripts/install-autostart-mac.sh
 ```
 
-This creates a LaunchAgent called **com.patchwork.site** with the same settings as the Windows task (`HOST=127.0.0.1`, restarts after a crash, log in `data/server.log`).
+This creates a LaunchAgent called **com.patchwork.site** with the same settings as the Windows task (`HOST=127.0.0.1`, restarts after a crash, log in `data/server.log`). It also creates **com.patchwork.awake**, which keeps the Mac from going to sleep while you're logged in (the display can still turn off), so the site stays online.
 
 | Do this | Command |
 | --- | --- |
@@ -151,8 +151,12 @@ This creates a LaunchAgent called **com.patchwork.site** with the same settings 
 | Start it again | `sh scripts/install-autostart-mac.sh` |
 | See the latest log lines | `tail -n 20 data/server.log` |
 | Turn off auto-start | `launchctl bootout gui/$(id -u)/com.patchwork.site; rm ~/Library/LaunchAgents/com.patchwork.site.plist` |
+| Let the Mac sleep again | `NO_AWAKE=1 sh scripts/install-autostart-mac.sh` |
 
-Keep the Mac awake: **System Settings → Energy → Prevent automatic sleeping when the display is off**.
+So the site comes back by itself after a power cut, also:
+
+- turn on restart after power loss: `sudo pmset -a autorestart 1`
+- turn on **System Settings → Users & Groups → Automatically log in as** (needs FileVault off; keep the Mac somewhere private)
 
 If you later want the site up all the time without leaving your computer on, this same code runs on any small Node host, such as a $5 a month VPS, Render or Railway. Copy the `data/` folder across with it.
 
