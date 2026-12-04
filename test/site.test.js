@@ -208,3 +208,52 @@ test('admins can upload pictures for the content editor', async () => {
   const put = await call('PUT', '/api/admin/content/home.hero_image', { cookie: admin, body: { value: res.json.url } });
   assert.equal(put.status, 200);
 });
+
+test('menu folds up when the account links make the header too wide (2x text)', async () => {
+  // Runs public/js/site.js against a tiny fake page. The header only overflows
+  // once the Log in / Sign up links are added, which happens after the script
+  // has asked the server who is logged in.
+  const vm = require('node:vm');
+  const node = (extra) => ({
+    children: [],
+    classList: { set: new Set(), add() {}, remove() {}, toggle() {}, contains: () => false },
+    setAttribute() {}, getAttribute: () => 'false', addEventListener() {},
+    querySelector: () => node(), querySelectorAll: () => [],
+    append(...kids) { this.children.push(...kids); },
+    ...extra,
+  });
+  const rootClasses = new Set();
+  const account = node();
+  const header = node({ clientWidth: 900 });
+  Object.defineProperty(header, 'scrollWidth', { get: () => (account.children.length ? 1200 : 900) });
+  const byId = { 'site-nav': node(), 'account-area': account, 'pref-weight': node(), 'pref-font': node() };
+  const bySelector = { '.menu-toggle': node(), '.header-inner': header, '.nav-dropdown': node() };
+  const document = {
+    documentElement: {
+      classList: {
+        remove: (c) => rootClasses.delete(c),
+        toggle: (c, on) => (on ? rootClasses.add(c) : rootClasses.delete(c)),
+      },
+    },
+    querySelector: (s) => bySelector[s] || null,
+    querySelectorAll: () => [],
+    getElementById: (id) => byId[id] || null,
+    createElement: () => node(),
+    createTextNode: (t) => t,
+    addEventListener() {},
+  };
+  const context = vm.createContext({
+    document, innerWidth: 1024, addEventListener() {},
+    location: { pathname: '/tag/artwork', search: '' }, URLSearchParams,
+    PatchworkPrefs: { get: () => ({ size: 2 }), set() {} },
+    fetch: async () => ({ ok: true, json: async () => ({ user: null }) }),
+  });
+  context.window = context; // site.js sets window.pw and then uses the global pw
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'public', 'js', 'site.js'), 'utf8'), context);
+
+  assert.equal(rootClasses.has('nav-collapsed'), false, 'header fits before the account links arrive');
+  await context.pw.ready;
+  await new Promise((r) => setImmediate(r));
+  assert.equal(account.children.length, 2, 'Log in and Sign up links were added');
+  assert.equal(rootClasses.has('nav-collapsed'), true, 'menu folded into the Menu button');
+});

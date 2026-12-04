@@ -127,6 +127,9 @@ glance at what's new: the script lists every change it's about to publish.
    powershell -ExecutionPolicy Bypass -File scripts\update-site.ps1
    ```
 
+   On a Mac: `sh scripts/update-site-mac.sh`. To try a change on a Mac while
+   the live site runs, use `PORT=3001 npm run dev`.
+
    This backs up the site's data, downloads the merged code, runs the tests and
    restarts the site. If the tests fail, it puts the previous version back and
    leaves the site as it was.
