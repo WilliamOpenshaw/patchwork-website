@@ -204,5 +204,8 @@
         },
       })
     );
-  });
+  })
+    // The account links arrive after the first fitNav(), so check again:
+    // at large text sizes they can be what pushes the menu off the screen.
+    .then(fitNav);
 })();

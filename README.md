@@ -134,6 +134,26 @@ After you change the code or `git pull` updates, stop and start the site so the 
 
 Also set your PC to never sleep while plugged in: **Settings → System → Power & battery**.
 
+#### On a Mac
+
+Keep the `patchwork` folder in your home folder (for example `~/patchwork`), not in Documents, Desktop or Downloads: macOS doesn't let background services use those folders. Then run:
+
+```bash
+sh scripts/install-autostart-mac.sh
+```
+
+This creates a LaunchAgent called **com.patchwork.site** with the same settings as the Windows task (`HOST=127.0.0.1`, restarts after a crash, log in `data/server.log`).
+
+| Do this | Command |
+| --- | --- |
+| Restart the site | `launchctl kickstart -k gui/$(id -u)/com.patchwork.site` |
+| Stop the site (until next login) | `launchctl bootout gui/$(id -u)/com.patchwork.site` |
+| Start it again | `sh scripts/install-autostart-mac.sh` |
+| See the latest log lines | `tail -n 20 data/server.log` |
+| Turn off auto-start | `launchctl bootout gui/$(id -u)/com.patchwork.site; rm ~/Library/LaunchAgents/com.patchwork.site.plist` |
+
+Keep the Mac awake: **System Settings → Energy → Prevent automatic sleeping when the display is off**.
+
 If you later want the site up all the time without leaving your computer on, this same code runs on any small Node host, such as a $5 a month VPS, Render or Railway. Copy the `data/` folder across with it.
 
 ## Why not GitHub Pages?
@@ -174,11 +194,28 @@ This creates a scheduled task called **Patchwork Backup** that runs every day at
 | Change the time | `powershell -ExecutionPolicy Bypass -File scripts\install-daily-backup.ps1 -At 1:30AM` |
 | Turn off daily backups | `Unregister-ScheduledTask -TaskName "Patchwork Backup" -Confirm:$false` |
 
+**On a Mac:**
+
+```bash
+sh scripts/install-daily-backup-mac.sh
+```
+
+This creates a LaunchAgent called **com.patchwork.backup** that runs every day at 3:00 AM. If the Mac is asleep then, it runs when the Mac wakes; if it's switched off, that day is skipped.
+
+| Do this | Command |
+| --- | --- |
+| Back up right now | `launchctl kickstart gui/$(id -u)/com.patchwork.backup` |
+| See the backup log | `tail -n 10 backups/backup.log` |
+| Change the time | `sh scripts/install-daily-backup-mac.sh 1 30` (1:30 AM) |
+| Turn off daily backups | `launchctl bootout gui/$(id -u)/com.patchwork.backup; rm ~/Library/LaunchAgents/com.patchwork.backup.plist` |
+
 **Restore a backup:**
 
 1. Stop the site: `Stop-ScheduledTask -TaskName Patchwork`
 2. In `data/`, delete `patchwork.db-wal` and `patchwork.db-shm` if they exist. Then copy `patchwork.db` and the `uploads` folder from the backup into `data/`, replacing what's there.
 3. Start the site again: `Start-ScheduledTask -TaskName Patchwork`
+
+On a Mac, stop the site with `launchctl bootout gui/$(id -u)/com.patchwork.site` and start it again with `sh scripts/install-autostart-mac.sh`.
 
 Backups live on the same computer as the site, so a dead drive would take both. Copy the `backups` folder to a USB drive or cloud storage now and then.
 
@@ -225,6 +262,12 @@ owner publishes to the live site with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\update-site.ps1
+```
+
+or, on a Mac:
+
+```bash
+sh scripts/update-site-mac.sh
 ```
 
 | To change… | Edit |
