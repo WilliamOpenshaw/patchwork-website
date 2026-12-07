@@ -183,6 +183,36 @@ app.get('/login', (req, res) => loginPage(req, res));
 app.get('/signup', (req, res) => signupPage(req, res));
 app.post('/login', ...formPost(api.forms.login, api.forms.loginLimit, loginPage));
 app.post('/signup', ...formPost(api.forms.signup, api.forms.signupLimit, signupPage));
+// Password reset links (made by an admin, or in Terminal with `npm run reset-password`).
+// The page is never cached, and doesn't pass its address on to other sites.
+function resetPage(req, res, extra = {}) {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  const token = String(req.body?.token ?? req.query.token ?? '');
+  const reset = auth.findReset(token);
+  if (!reset) return render(res, 'reset-expired', { title: 'Reset link', status: extra.status === 429 ? 429 : 410 });
+  render(res, 'reset-password', {
+    title: 'Choose a new password',
+    status: extra.status,
+    vars: { token: esc(token), username: esc(reset.username), error: esc(extra.error ?? '') },
+  });
+}
+app.get('/reset-password', (req, res) => resetPage(req, res));
+app.post('/reset-password', express.urlencoded({ extended: false, limit: '10kb' }), api.forms.resetLimit, (req, res) => {
+  if (req.rateLimited) return resetPage(req, res, { status: 429, error: 'Slow down a little! Please try again in a few minutes.' });
+  const reset = auth.findReset(String(req.body.token ?? ''));
+  if (!reset) return resetPage(req, res);
+  const password = String(req.body.password || '');
+  if (password.length < 8) return resetPage(req, res, { status: 400, error: 'Passwords need at least 8 characters.' });
+  if (password !== String(req.body.password2 || '')) {
+    return resetPage(req, res, { status: 400, error: "The two passwords don't match. Please type them again." });
+  }
+  auth.setPassword(reset.id, password);
+  const from = reset.made_by_name ? `from @${reset.made_by_name}` : 'made in Terminal';
+  activity.record('account', 'reset.done', `@${reset.username} chose a new password with a reset link ${from}.`, { user: reset });
+  if (reset.banned) return res.redirect(303, '/login');
+  auth.createSession(res, req, reset.id);
+  res.redirect(303, '/');
+});
 app.get('/admin', (_req, res) => render(res, 'admin', { title: 'Moderation', scripts: ['admin'] }));
 app.get('/admin/activity', (_req, res) => render(res, 'admin-activity', { title: 'Activity log', scripts: ['activity'] }));
 

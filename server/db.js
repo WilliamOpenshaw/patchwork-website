@@ -24,6 +24,14 @@ CREATE TABLE IF NOT EXISTS sessions (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL
 );
+-- One-time password reset links that admins make for members who are locked out.
+-- Only a hash of the link's secret is stored.
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  made_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  expires_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS posts (
   id         INTEGER PRIMARY KEY,
   tag        TEXT NOT NULL,

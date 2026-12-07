@@ -17,6 +17,7 @@ This is a self-hosted port of the original Softr site (`patchwork-neuro.softr.ap
 | Terminology glossary | `/terminology` |
 | Neurodivergent Conditions | `/neurodivergent-conditions` |
 | Log in / Sign up | `/login`, `/signup` |
+| Choose a new password (from a reset link) | `/reset-password` |
 | Moderation (admins only) | `/admin` |
 | Activity log (admins only) | `/admin/activity` |
 
@@ -56,6 +57,29 @@ To stop the site, press `Ctrl+C` in that window.
    ```
 
 3. Refresh the site. A **Moderation** link appears in the menu.
+
+### When someone forgets their username or password
+
+Accounts don't have email addresses, so there's no "email me a link". Instead:
+
+- **A member is locked out:** an admin opens **Moderation → Members**, clicks
+  **Reset link** next to their name, and sends them the link somewhere they
+  already know is really them. The link works once, for 24 hours. The member
+  chooses a new password and is logged in. Their old password and any other
+  logins stop working. Usernames are in the same Members list.
+- **You're locked out (or the only admin):** on the computer the site runs on, run
+
+  ```bash
+  npm run reset-password                  # lists the usernames
+  npm run reset-password -- yourusername  # prints a reset link
+  ```
+
+  Open the `http://localhost:3000/...` link it prints on that computer, or add
+  the printed `/reset-password?...` part to your site address to open it on
+  another device.
+
+Making a link and using it both appear in the activity log. Passwords and the
+links themselves are never logged.
 
 ## Letting other people use it (hosting from your computer)
 
@@ -352,7 +376,7 @@ server/        Node.js server (Express + built-in SQLite)
   tags.js      the 12 tags
 views/         HTML pages (layout.html wraps every page)
 public/        CSS, browser JavaScript and images
-scripts/       make-admin, backup, log, auto-start and update-site helpers
+scripts/       make-admin, reset-password, backup, log, auto-start and update-site helpers
 test/          automated tests (npm test)
 .github/       GitHub checks and pull request template
 data/          (created automatically, not in Git) database and uploads

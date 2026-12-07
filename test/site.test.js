@@ -400,3 +400,88 @@ test('backups are recorded and `npm run log` shows the log in Terminal', async (
   assert.match(warnOnly, /Recent warnings/);
   assert.doesNotMatch(warnOnly, /logged in\./);
 });
+
+// ---- password reset links ----------------------------------------------------
+const userId = async (username) =>
+  (await get('/api/admin/users', { cookie: admin })).json.users.find((u) => u.username === username).id;
+const resetForm = (token, password, password2 = password) => new URLSearchParams({ token, password, password2 });
+const tokenOf = (p) => new URL(p, BASE).searchParams.get('token');
+
+test('the log in page says what to do if you forget your password', async () => {
+  assert.match((await get('/login')).text, /Ask an admin/);
+});
+
+test('admins can make password reset links, which work once', async () => {
+  const oldCookie = await signup('forgetful');
+  const id = await userId('forgetful');
+
+  // Only admins, and only with the site header.
+  assert.equal((await call('POST', `/api/admin/users/${id}/reset-link`)).status, 403);
+  assert.equal((await call('POST', `/api/admin/users/${id}/reset-link`, { cookie: member })).status, 403);
+  assert.equal((await call('POST', `/api/admin/users/${id}/reset-link`, { cookie: admin, noHeader: true })).status, 403);
+  assert.equal((await call('POST', '/api/admin/users/999999/reset-link', { cookie: admin })).status, 404);
+
+  // Making a new link cancels the old one.
+  const first = (await call('POST', `/api/admin/users/${id}/reset-link`, { cookie: admin })).json.path;
+  const made = await call('POST', `/api/admin/users/${id}/reset-link`, { cookie: admin });
+  assert.equal(made.status, 200);
+  assert.match(made.json.path, /^\/reset-password\?token=[\w-]{40,}$/);
+  assert.equal((await get(first)).status, 410);
+  const token = tokenOf(made.json.path);
+
+  const page = await get(made.json.path);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /@forgetful/);
+  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal((await get('/reset-password?token=made-up-token-that-does-not-exist')).status, 410);
+
+  // Mistakes are explained, and don't use up the link.
+  const short = await call('POST', '/reset-password', { form: resetForm(token, 'short') });
+  assert.equal(short.status, 400);
+  assert.match(short.text, /at least 8/);
+  const mismatch = await call('POST', '/reset-password', { form: resetForm(token, 'new-password-1', 'new-password-2') });
+  assert.equal(mismatch.status, 400);
+  assert.match(mismatch.text, /don&#39;t match/);
+
+  // It works: logged in with the new password, logged out everywhere else.
+  const done = await call('POST', '/reset-password', { form: resetForm(token, 'brand-new-pass-7') });
+  assert.equal(done.status, 303);
+  assert.equal(done.headers.get('location'), '/');
+  const newCookie = done.headers.get('set-cookie').split(';')[0];
+  assert.equal((await get('/api/me', { cookie: newCookie })).json.user.username, 'forgetful');
+  assert.equal((await get('/api/me', { cookie: oldCookie })).json.user, null);
+  assert.equal((await call('POST', '/api/login', { body: { username: 'forgetful', password: 'correct-horse-9' } })).status, 401);
+  assert.equal((await call('POST', '/api/login', { body: { username: 'forgetful', password: 'brand-new-pass-7' } })).status, 200);
+
+  // Only once.
+  assert.equal((await get(made.json.path)).status, 410);
+  assert.equal((await call('POST', '/reset-password', { form: resetForm(token, 'another-pass-8') })).status, 410);
+
+  // Logged, without the link's secret or the password.
+  const events = (await get('/api/admin/activity', { cookie: admin })).json.events;
+  const log = JSON.stringify(events);
+  assert.ok(events.some((e) => e.action === 'reset.link' && /@testadmin made a password reset link for @forgetful/.test(e.summary)));
+  assert.ok(events.some((e) => e.action === 'reset.done' && /@forgetful chose a new password .* from @testadmin/.test(e.summary)));
+  assert.ok(!log.includes(token) && !log.includes('brand-new-pass-7'));
+});
+
+test('`npm run reset-password` lists accounts and makes a reset link in Terminal', async () => {
+  const run = (...args) =>
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'reset-password.js'), ...args], {
+      env: { ...process.env, DATA_DIR, PORT: String(PORT) },
+    }).toString();
+  const list = run();
+  assert.match(list, /testadmin\s+joined \d{4}-\d\d-\d\d\s+\(admin\)/);
+  assert.match(list, /testmember/);
+  assert.throws(() => run('nobody-by-this-name'), (e) => e.status === 1 && /No account called/.test(e.stdout));
+
+  const out = run('testmember');
+  const link = out.match(/http:\/\/localhost:\d+(\/reset-password\?token=[\w-]+)/);
+  assert.ok(link, out);
+  const done = await call('POST', '/reset-password', { form: resetForm(tokenOf(link[1]), 'terminal-pass-9') });
+  assert.equal(done.status, 303);
+  member = done.headers.get('set-cookie').split(';')[0]; // the old one was logged out
+  assert.ok((await actions()).includes('reset.done'));
+  assert.match(JSON.stringify((await get('/api/admin/activity', { cookie: admin })).json.events), /made in Terminal/);
+});

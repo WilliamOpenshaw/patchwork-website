@@ -22,5 +22,14 @@
         <tbody></tbody>
       </table>
     </div>
+    <div id="reset-result" class="card reset-result" role="status" hidden>
+      <h3>Password reset link for <span id="reset-who"></span></h3>
+      <label for="reset-url">Send this link to them. It works once, for 24 hours.</label>
+      <div class="reset-copy">
+        <input id="reset-url" readonly>
+        <button type="button" id="reset-copy" class="btn-secondary">Copy link</button>
+      </div>
+      <p class="muted">Anyone with the link can set the password, so only send it to them, somewhere you already know is really them. Making another link cancels this one.</p>
+    </div>
   </div>
 </section>

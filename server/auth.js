@@ -53,6 +53,45 @@ function readCookie(req) {
   return null;
 }
 
+// Sets a new password and logs the account out everywhere, so anyone using
+// the old password loses access. Any reset links for the account stop working.
+function setPassword(userId, password) {
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(password), userId);
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(userId);
+}
+
+// Password reset links: an admin makes one, sends it to the member however
+// they already talk, and the member chooses a new password. A link works
+// once, for 24 hours. Making a new one cancels the old one.
+const RESET_HOURS = 24;
+function makeResetToken(userId, adminId) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(userId);
+  db.prepare('INSERT INTO password_resets (token_hash, user_id, made_by, expires_at) VALUES (?, ?, ?, ?)').run(
+    sha256(token),
+    userId,
+    adminId,
+    Date.now() + RESET_HOURS * 36e5
+  );
+  return token;
+}
+
+// The account (and who made the link) for a reset token that still works, or null.
+function findReset(token) {
+  if (typeof token !== 'string' || !/^[\w-]{20,100}$/.test(token)) return null;
+  return (
+    db
+      .prepare(
+        `SELECT u.id, u.username, u.banned, r.made_by, a.username AS made_by_name
+           FROM password_resets r JOIN users u ON u.id = r.user_id
+           LEFT JOIN users a ON a.id = r.made_by
+          WHERE r.token_hash = ? AND r.expires_at > ?`
+      )
+      .get(sha256(token), Date.now()) || null
+  );
+}
+
 // Middleware: attaches req.user (or null).
 function loadUser(req, _res, next) {
   req.user = null;
@@ -84,13 +123,20 @@ function requireAdmin(req, res, next) {
 }
 
 // Clean up expired sessions once an hour.
-setInterval(() => db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now()), 36e5).unref();
+setInterval(() => {
+  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+  db.prepare('DELETE FROM password_resets WHERE expires_at < ?').run(Date.now());
+}, 36e5).unref();
 
 module.exports = {
   hashPassword,
   checkPassword,
   createSession,
   destroySession,
+  setPassword,
+  makeResetToken,
+  findReset,
+  RESET_HOURS,
   loadUser,
   requireUser,
   requireAdmin,

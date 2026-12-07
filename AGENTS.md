@@ -24,7 +24,7 @@ to know to change the code safely.
 | --- | --- |
 | Routes, page rendering, security headers | `server/index.js` |
 | JSON API (forum, accounts, moderation, content editor) | `server/api.js` |
-| Passwords, sessions, `requireUser` / `requireAdmin` | `server/auth.js` |
+| Passwords, sessions, reset links, `requireUser` / `requireAdmin` | `server/auth.js`, `/reset-password`, `npm run reset-password` |
 | Activity log for admins (events, uptime, visit counts) | `server/activity.js`, `/admin/activity`, `npm run log` |
 | Database tables | `server/db.js` (data lives in `DATA_DIR`, default `./data`) |
 | Upload checks | `server/uploads.js` |
