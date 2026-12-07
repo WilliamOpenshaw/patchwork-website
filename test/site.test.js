@@ -82,7 +82,7 @@ let admin, member;
 // ---- pages -----------------------------------------------------------------
 test('every page loads', async () => {
   for (const url of ['/', '/our-team', '/patchy-s-story', '/form', '/terminology', '/neurodivergent-conditions',
-    '/tag/artwork', '/login', '/signup', '/admin', '/admin/content']) {
+    '/tag/artwork', '/login', '/signup', '/admin', '/admin/content', '/admin/activity']) {
     const res = await get(url);
     assert.equal(res.status, 200, url);
     assert.match(res.text, /<title>/, url);
@@ -256,4 +256,147 @@ test('menu folds up when the account links make the header too wide (2x text)', 
   await new Promise((r) => setImmediate(r));
   assert.equal(account.children.length, 2, 'Log in and Sign up links were added');
   assert.equal(rootClasses.has('nav-collapsed'), true, 'menu folded into the Menu button');
+});
+
+// ---- activity log ------------------------------------------------------------
+const actions = async (query = '') =>
+  (await get(`/api/admin/activity${query}`, { cookie: admin })).json.events.map((e) => e.action);
+
+test('only admins can see the activity log', async () => {
+  for (const url of ['/api/admin/activity', '/api/admin/status']) {
+    assert.equal((await get(url)).status, 403, url);
+    assert.equal((await get(url, { cookie: member })).status, 403, url);
+    assert.equal((await get(url, { cookie: admin })).status, 200, url);
+  }
+});
+
+test('activity log records accounts, posts, moderation and admin changes', async () => {
+  const logged = await actions();
+  assert.ok(logged.includes('start'), 'site start');
+  assert.ok(logged.includes('signup'), 'sign-up');
+  assert.ok(logged.includes('post.create'), 'new post');
+  assert.ok(logged.includes('admin.add'), 'made admin in Terminal');
+  assert.ok(logged.includes('content.edit'), 'content edit');
+
+  // A wrong password is logged without what was typed; five in a row adds a warning.
+  for (let i = 0; i < 5; i++) {
+    await call('POST', '/api/login', { body: { username: 'testmember', password: `wrong-guess-${i}` } });
+  }
+  await call('POST', '/api/login', { body: { username: 'nobody-here', password: 'x' } });
+  const { events } = (await get('/api/admin/activity?category=account', { cookie: admin })).json;
+  assert.ok(events.some((e) => e.action === 'login.many-failed' && e.level === 'warning'));
+  assert.ok(events.some((e) => e.summary === "Someone tried to log in with a username that doesn't exist."));
+  assert.ok(!JSON.stringify(events).includes('wrong-guess'), 'typed passwords are never stored');
+  assert.ok(!JSON.stringify(events).includes('nobody-here'), 'unknown usernames are not stored');
+
+  // Moderation: an admin removing a member's post, and suspending them.
+  const post = await call('POST', '/api/tags/writing/posts', {
+    cookie: member,
+    form: imageForm('images', { title: 'To be removed', body: 'text' }),
+  });
+  await call('DELETE', `/api/posts/${post.json.id}`, { cookie: admin });
+  const victim = await signup('suspendme');
+  const id = (await get('/api/me', { cookie: victim })).json.user.id;
+  await call('POST', `/api/admin/users/${id}/ban`, { cookie: admin, body: { banned: true } });
+  const mod = (await get('/api/admin/activity?category=moderation', { cookie: admin })).json.events;
+  assert.ok(mod.some((e) => e.action === 'post.remove' && e.summary.includes("@testmember's post")));
+  assert.ok(mod.some((e) => e.action === 'suspend' && e.summary.includes('@suspendme')));
+  assert.ok(mod.every((e) => e.category === 'moderation'), 'category filter');
+
+  const warnings = (await get('/api/admin/activity?warnings=1', { cookie: admin })).json.events;
+  assert.ok(warnings.length && warnings.every((e) => e.level === 'warning'), 'warnings filter');
+});
+
+test('activity log text is escaped on the page', async () => {
+  // Summaries are shown with textContent in public/js/activity.js, never innerHTML.
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'js', 'activity.js'), 'utf8');
+  assert.doesNotMatch(js, /innerHTML/);
+  assert.match(js, /el\('p', \{ text: e\.summary \}\)/);
+});
+
+test('visits are counted per day, without storing IP addresses', async () => {
+  await get('/our-team');
+  await fetch(BASE + '/our-team', { headers: { 'User-Agent': 'Googlebot/2.1' } });
+  await get('/no-such-page-at-all');
+  const { visits } = (await get('/api/admin/status', { cookie: admin })).json;
+  const today = visits.days[visits.days.length - 1];
+  assert.ok(today.views >= 3, 'page views');
+  assert.ok(today.visitors >= 1, 'visitors');
+  assert.ok(today.bots >= 1, 'robots counted separately');
+  const pages = visits.topPages.map((p) => p.page);
+  assert.ok(pages.includes('/our-team'));
+  assert.ok(pages.includes('(page not found)'), 'missing pages are grouped');
+  assert.ok(!pages.some((p) => p.startsWith('/admin')), 'admin pages are not counted');
+
+  const { DatabaseSync } = require('node:sqlite');
+  const copy = new DatabaseSync(path.join(DATA_DIR, 'patchwork.db'), { readOnly: true });
+  const dump = JSON.stringify([
+    copy.prepare('SELECT * FROM visits_daily').all(),
+    copy.prepare('SELECT * FROM visitors_daily').all(),
+    copy.prepare('SELECT * FROM activity').all(),
+  ]);
+  copy.close();
+  assert.doesNotMatch(dump, /127\.0\.0\.1|::1|::ffff/, 'no IP addresses');
+});
+
+test('starts, clean stops and sudden stops are recorded', async () => {
+  // Run a second copy of the site on the same database and stop it two ways.
+  const port = PORT + 1;
+  const start = () =>
+    new Promise((resolve, reject) => {
+      const p = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js')], {
+        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_DIR, NODE_ENV: 'production' },
+        stdio: ['ignore', 'pipe', 'inherit'],
+      });
+      p.on('exit', (code) => reject(new Error(`exited early (${code})`)));
+      p.stdout.on('data', (d) => d.toString().includes('running') && resolve(p));
+    });
+  const stop = (p, signal) =>
+    new Promise((resolve) => {
+      p.removeAllListeners('exit');
+      p.once('exit', resolve);
+      p.kill(signal);
+    });
+
+  await stop(await start(), 'SIGTERM'); // like launchctl stopping it
+  await stop(await start(), 'SIGKILL'); // like a power cut
+  await stop(await start(), 'SIGTERM'); // the next start notices the sudden stop
+
+  const { runs } = (await get('/api/admin/status', { cookie: admin })).json;
+  const how = runs.map((r) => r.how_stopped);
+  const logged = await actions('?category=site');
+  assert.ok(how.includes('unexpected'));
+  assert.ok(logged.includes('unexpected-stop'));
+  // Windows has no "please stop" signal (kill always ends a program at once),
+  // so there every stop looks sudden. On a Mac or Linux it's recorded cleanly.
+  if (process.platform !== 'win32') {
+    assert.ok(how.includes('stopped'));
+    assert.ok(logged.includes('stop'));
+  }
+});
+
+test('backups are recorded and `npm run log` shows the log in Terminal', async () => {
+  const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'patchwork-backup-'));
+  try {
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'backup.js')], {
+      env: { ...process.env, DATA_DIR, BACKUP_DIR: backupDir },
+    });
+  } finally {
+    fs.rmSync(backupDir, { recursive: true, force: true });
+  }
+  const { status } = (await get('/api/admin/status', { cookie: admin })).json;
+  assert.match(status.lastBackup.summary, /^Backup saved/);
+  assert.ok(status.uptime && 'day' in status.uptime);
+
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'log.js')], {
+    env: { ...process.env, DATA_DIR },
+  }).toString();
+  assert.match(out, /Patchwork status/);
+  assert.match(out, /Backup saved/);
+  assert.match(out, /@testmember/);
+  const warnOnly = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'log.js'), '--warnings'], {
+    env: { ...process.env, DATA_DIR },
+  }).toString();
+  assert.match(warnOnly, /Recent warnings/);
+  assert.doesNotMatch(warnOnly, /logged in\./);
 });

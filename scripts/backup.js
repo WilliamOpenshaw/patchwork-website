@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { db, DATA_DIR, UPLOAD_DIR } = require('../server/db');
+const activity = require('../server/activity');
 
 const BACKUP_DIR = process.env.BACKUP_DIR || path.join(__dirname, '..', 'backups');
 const keepArg = process.argv.indexOf('--keep');
@@ -19,11 +20,23 @@ const stamp =
 const dest = path.join(BACKUP_DIR, stamp);
 fs.mkdirSync(path.join(dest, 'uploads'), { recursive: true });
 
-// VACUUM INTO makes a clean, consistent copy even while the server is writing.
-db.exec(`VACUUM INTO '${path.join(dest, 'patchwork.db').replace(/'/g, "''")}'`);
-fs.cpSync(UPLOAD_DIR, path.join(dest, 'uploads'), { recursive: true });
+try {
+  // VACUUM INTO makes a clean, consistent copy even while the server is writing.
+  db.exec(`VACUUM INTO '${path.join(dest, 'patchwork.db').replace(/'/g, "''")}'`);
+  fs.cpSync(UPLOAD_DIR, path.join(dest, 'uploads'), { recursive: true });
+} catch (err) {
+  activity.record('backup', 'failed', `The backup failed: ${activity.short(err.message, 200)}`, { level: 'warning' });
+  throw err;
+}
 
 console.log(`[${new Date().toISOString()}] Backup saved to ${dest}`);
+const size = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => {
+    const p = path.join(dir, e.name);
+    return n + (e.isDirectory() ? size(p) : fs.statSync(p).size);
+  }, 0);
+const pictures = fs.readdirSync(path.join(dest, 'uploads')).length;
+activity.record('backup', 'saved', `Backup saved (${Math.round(size(dest) / 1e5) / 10} MB, ${pictures} picture${pictures === 1 ? '' : 's'}): backups/${stamp}`);
 
 // Remove the oldest backups beyond the limit. Only touches folders whose names
 // look like backup timestamps, so nothing else in backups/ is ever deleted.

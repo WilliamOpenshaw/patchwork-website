@@ -25,6 +25,7 @@ to know to change the code safely.
 | Routes, page rendering, security headers | `server/index.js` |
 | JSON API (forum, accounts, moderation, content editor) | `server/api.js` |
 | Passwords, sessions, `requireUser` / `requireAdmin` | `server/auth.js` |
+| Activity log for admins (events, uptime, visit counts) | `server/activity.js`, `/admin/activity`, `npm run log` |
 | Database tables | `server/db.js` (data lives in `DATA_DIR`, default `./data`) |
 | Upload checks | `server/uploads.js` |
 | Admin-editable text and pictures (field list + original wording) | `server/content.js`, `server/content-conditions.js` |
@@ -48,6 +49,9 @@ to know to change the code safely.
    and rate limits where people could spam. Non-GET requests are rejected
    without the `X-Requested-With: patchwork` header, and `pw.api` adds it. Don't weaken this.
 6. **Uploads** must go through `server/uploads.js`, which sniffs the file's real type.
+   New actions that change accounts, posts, moderation or site content should
+   call `activity.record(...)` with a plain-language sentence. Never log
+   passwords, IP addresses or what people typed into a login form.
 7. **Text that admins should be able to change** belongs in `server/content.js`
    as a field, not hard-coded in a view.
 8. **Accessibility matters to this community.** Use plain, kind language. Use

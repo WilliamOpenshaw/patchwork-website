@@ -313,6 +313,38 @@ table { width: 100%; border-collapse: collapse; background: var(--white); border
 th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 tr.banned td { color: #b3261e; }
 
+/* ---------- admin: activity log ---------- */
+.activity h2 { margin-top: 2rem; color: var(--green-dark); }
+.status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; margin: 0; }
+.status-item { background: var(--white); border-radius: 12px; box-shadow: var(--shadow); padding: 0.9rem 1rem; border-left: 5px solid #8fbf8a; }
+.status-item.warn { border-left-color: #b3261e; background: #fff4f1; }
+.status-item dt { font-size: 0.85rem; color: var(--ink-soft); }
+.status-item dd { margin: 0.2rem 0 0; display: flex; flex-direction: column; gap: 0.15rem; overflow-wrap: anywhere; }
+.status-item dd .muted { font-size: 0.85rem; }
+.activity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.activity-filters select { min-height: 2.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--white); padding: 0 0.6rem; max-width: 100%; }
+.activity-filters .check { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.activity-filters .check input { width: 1.1rem; height: 1.1rem; }
+.activity-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.event { background: var(--white); border-radius: 10px; box-shadow: var(--shadow); padding: 0.6rem 0.9rem; border-left: 4px solid var(--line); }
+.event.warning { border-left-color: #b3261e; background: #fff4f1; }
+.event p { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+.event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: 0.85rem; color: var(--ink-soft); }
+.chip { display: inline-block; padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--cream); color: var(--ink); font-size: 0.8rem; }
+.chip-site { background: var(--sky); }
+.chip-account { background: var(--butter); }
+.chip-forum { background: #e3f1df; }
+.chip-moderation { background: var(--pink-soft); }
+.chip-admin { background: #ece4f7; }
+.chip-backup { background: #e4ecf4; }
+.chip-warning { background: #b3261e; color: #fff; }
+.bar-cell { position: relative; min-width: 8rem; }
+.bar { position: absolute; left: 0; top: 25%; bottom: 25%; background: var(--pink-soft); border-radius: 4px; }
+.bar-num { position: relative; }
+tr.low-uptime td:nth-child(2), tr.warn-row td { color: #b3261e; font-weight: var(--strong-weight); }
+.top-pages { padding-left: 1.5rem; }
+.top-pages li { margin-bottom: 0.25rem; overflow-wrap: anywhere; }
+
 /* ---------- footer ---------- */
 .site-footer { background: #fdf7f6; border-top: 1px solid #f1e4e0; text-align: center; padding: 2rem 1rem; font-size: 0.9rem; color: var(--ink-soft); }
 .site-footer img { margin: 0 auto 0.5rem; }

@@ -4,6 +4,7 @@ const { db } = require('./db');
 const TAGS = require('./tags');
 const auth = require('./auth');
 const content = require('./content');
+const activity = require('./activity');
 const { upload, saveImages, deleteImage, MAX_MB } = require('./uploads');
 
 const router = express.Router();
@@ -80,18 +81,47 @@ function signup(req, res) {
   const { lastInsertRowid } = db
     .prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')
     .run(username, auth.hashPassword(password));
-  auth.createSession(res, req, Number(lastInsertRowid));
+  const id = Number(lastInsertRowid);
+  auth.createSession(res, req, id);
+  activity.record('account', 'signup', `@${username} created an account.`, { user: { id, username } });
   return null;
 }
 
 function login(req, res) {
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(clean(req.body.username, 40));
   if (!user || !auth.checkPassword(String(req.body.password || ''), user.password_hash)) {
+    loginFailed(user);
     return { status: 401, error: 'Wrong username or password.' };
   }
-  if (user.banned) return { status: 403, error: 'This account has been suspended.' };
+  if (user.banned) {
+    activity.record('account', 'login.blocked', `@${user.username} tried to log in, but their account is suspended.`, { user });
+    return { status: 403, error: 'This account has been suspended.' };
+  }
   auth.createSession(res, req, user.id);
+  activity.record('account', 'login', `@${user.username} logged in.`, { user });
   return null;
+}
+
+// Failed logins are logged without what was typed (people sometimes type a
+// password into the username box). Five failures for one account within
+// 15 minutes also adds a warning, in case someone is guessing passwords.
+function loginFailed(user) {
+  if (!user) {
+    activity.record('account', 'login.failed', "Someone tried to log in with a username that doesn't exist.");
+    return;
+  }
+  activity.record('account', 'login.failed', `Wrong password for @${user.username}.`, { user });
+  const { n } = db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM activity WHERE action = 'login.failed' AND user_id = ? AND at >= datetime('now', '-15 minutes')"
+    )
+    .get(user.id);
+  if (n === 5) {
+    activity.record('account', 'login.many-failed', `5 wrong passwords for @${user.username} in 15 minutes. If that wasn't them, someone may be guessing.`, {
+      user,
+      level: 'warning',
+    });
+  }
 }
 
 const signupLimit = limit('signup', 5, 60 * 60 * 1000);
@@ -107,6 +137,7 @@ router.post('/signup', signupLimit, asJson(signup));
 router.post('/login', loginLimit, asJson(login));
 
 router.post('/logout', (req, res) => {
+  if (req.user) activity.record('account', 'logout', `@${req.user.username} logged out.`, { user: req.user });
   auth.destroySession(req, res);
   res.json({ ok: true });
 });
@@ -164,6 +195,12 @@ router.post(
     const id = Number(lastInsertRowid);
     const ins = db.prepare('INSERT INTO post_images (post_id, filename, sort) VALUES (?, ?, ?)');
     names.forEach((n, i) => ins.run(id, n, i));
+    activity.record(
+      'forum',
+      'post.create',
+      `@${req.user.username} posted “${activity.short(title)}” in ${content.raw(`tag.${req.params.slug}.name`)} (post ${id}).`,
+      { user: req.user }
+    );
     res.json({ id });
   }
 );
@@ -195,9 +232,23 @@ router.get('/posts/:id', (req, res) => {
 });
 
 router.delete('/posts/:id', auth.requireUser, (req, res) => {
-  const post = db.prepare('SELECT id, user_id FROM posts WHERE id = ?').get(Number(req.params.id));
+  const post = db
+    .prepare('SELECT p.id, p.user_id, p.title, u.username FROM posts p JOIN users u ON u.id = p.user_id WHERE p.id = ?')
+    .get(Number(req.params.id));
   if (!post) return res.status(404).json({ error: 'Post not found.' });
   if (!canModify(req.user, post.user_id)) return res.status(403).json({ error: 'Not allowed.' });
+  if (post.user_id === req.user.id) {
+    activity.record('forum', 'post.delete', `@${req.user.username} deleted their post “${activity.short(post.title)}” (post ${post.id}).`, {
+      user: req.user,
+    });
+  } else {
+    activity.record(
+      'moderation',
+      'post.remove',
+      `@${req.user.username} removed @${post.username}'s post “${activity.short(post.title)}” (post ${post.id}).`,
+      { user: req.user }
+    );
+  }
   const files = [
     ...db.prepare('SELECT filename AS f FROM post_images WHERE post_id = ?').all(post.id),
     ...db.prepare('SELECT image AS f FROM comments WHERE post_id = ? AND image IS NOT NULL').all(post.id),
@@ -226,14 +277,24 @@ router.post(
       body,
       image || null
     );
+    activity.record('forum', 'reply.create', `@${req.user.username} replied to post ${post.id}.`, { user: req.user });
     res.json({ ok: true });
   }
 );
 
 router.delete('/comments/:id', auth.requireUser, (req, res) => {
-  const c = db.prepare('SELECT id, user_id, image FROM comments WHERE id = ?').get(Number(req.params.id));
+  const c = db
+    .prepare('SELECT c.id, c.user_id, c.image, c.post_id, u.username FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?')
+    .get(Number(req.params.id));
   if (!c) return res.status(404).json({ error: 'Reply not found.' });
   if (!canModify(req.user, c.user_id)) return res.status(403).json({ error: 'Not allowed.' });
+  if (c.user_id === req.user.id) {
+    activity.record('forum', 'reply.delete', `@${req.user.username} deleted their reply on post ${c.post_id}.`, { user: req.user });
+  } else {
+    activity.record('moderation', 'reply.remove', `@${req.user.username} removed @${c.username}'s reply on post ${c.post_id}.`, {
+      user: req.user,
+    });
+  }
   db.prepare('DELETE FROM comments WHERE id = ?').run(c.id);
   deleteImage(c.image);
   res.json({ ok: true });
@@ -251,6 +312,9 @@ router.post('/report', auth.requireUser, limit('report', 20, 60 * 60 * 1000), (r
     req.user.id,
     clean(req.body.reason, 500)
   );
+  activity.record('moderation', 'report', `@${req.user.username} reported a ${kind === 'post' ? 'post' : 'reply'} (${kind} ${targetId}).`, {
+    user: req.user,
+  });
   res.json({ ok: true });
 });
 
@@ -272,7 +336,12 @@ router.get('/admin/reports', auth.requireAdmin, (_req, res) => {
 });
 
 router.post('/admin/reports/:id/resolve', auth.requireAdmin, (req, res) => {
-  db.prepare('UPDATE reports SET resolved = 1 WHERE id = ?').run(Number(req.params.id));
+  const { changes } = db.prepare('UPDATE reports SET resolved = 1 WHERE id = ? AND resolved = 0').run(Number(req.params.id));
+  if (changes) {
+    activity.record('moderation', 'report.resolve', `@${req.user.username} marked report ${Number(req.params.id)} as handled.`, {
+      user: req.user,
+    });
+  }
   res.json({ ok: true });
 });
 
@@ -292,8 +361,16 @@ router.post('/admin/users/:id/ban', auth.requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   if (id === req.user.id) return res.status(400).json({ error: "You can't suspend yourself." });
   const banned = req.body.banned ? 1 : 0;
+  const target = db.prepare('SELECT username FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'Member not found.' });
   db.prepare('UPDATE users SET banned = ? WHERE id = ?').run(banned, id);
   if (banned) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+  activity.record(
+    'moderation',
+    banned ? 'suspend' : 'unsuspend',
+    `@${req.user.username} ${banned ? 'suspended' : 'unsuspended'} @${target.username}.`,
+    { user: req.user }
+  );
   res.json({ ok: true });
 });
 
@@ -307,12 +384,16 @@ router.put('/admin/content/:key', auth.requireAdmin, (req, res) => {
   const err = content.validate(key, value);
   if (err) return res.status(400).json({ error: err });
   content.set(key, value, req.user.id);
+  activity.record('admin', 'content.edit', `@${req.user.username} changed “${content.BY_KEY.get(key).label}”.`, { user: req.user });
   res.json({ ok: true });
 });
 
 router.delete('/admin/content/:key', auth.requireAdmin, (req, res) => {
   if (!content.BY_KEY.has(req.params.key)) return res.status(404).json({ error: 'Unknown field.' });
   content.reset(req.params.key, req.user.id);
+  activity.record('admin', 'content.reset', `@${req.user.username} put “${content.BY_KEY.get(req.params.key).label}” back to the original.`, {
+    user: req.user,
+  });
   res.json({ ok: true, value: content.raw(req.params.key) });
 });
 
@@ -326,6 +407,9 @@ router.post('/admin/content-history/:id/restore', auth.requireAdmin, (req, res) 
   if (!h || !content.BY_KEY.has(h.key)) return res.status(404).json({ error: 'Version not found.' });
   if (h.value === null) content.reset(h.key, req.user.id);
   else content.set(h.key, h.value, req.user.id);
+  activity.record('admin', 'content.restore', `@${req.user.username} restored an earlier version of “${content.BY_KEY.get(h.key).label}”.`, {
+    user: req.user,
+  });
   res.json({ ok: true, key: h.key, value: content.raw(h.key) });
 });
 
@@ -338,13 +422,39 @@ router.post('/admin/content-preview', auth.requireAdmin, (req, res) => {
 router.post('/admin/content-image', auth.requireAdmin, withUpload('image', 1), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Choose a picture to upload.' });
   const [name] = saveImages([req.file]);
+  activity.record('admin', 'content.picture', `@${req.user.username} uploaded a picture for the site content.`, { user: req.user });
   res.json({ url: `/uploads/${name}` });
 });
 
+// ---- activity log (admins) ---------------------------------------------------
+
+router.get('/admin/activity', auth.requireAdmin, (req, res) => {
+  res.json(
+    activity.events({
+      category: req.query.category,
+      warnings: req.query.warnings === '1',
+      before: req.query.before,
+      limit: 50,
+    })
+  );
+});
+
+router.get('/admin/status', auth.requireAdmin, (_req, res) => {
+  res.json({
+    status: activity.status(),
+    visits: activity.visits(30),
+    uptime: activity.uptimeDays(30),
+    runs: activity.runs(15),
+  });
+});
+
 // Errors thrown inside handlers (e.g. a bad image) become JSON responses.
-router.use((err, _req, res, _next) => {
+router.use((err, req, res, _next) => {
   if (err.status) return res.status(err.status).json({ error: err.message });
   console.error(err);
+  activity.record('site', 'error', `Error on ${req.method} /api${activity.short(req.path, 60)}: ${activity.short(err.message, 150)}`, {
+    level: 'warning',
+  });
   res.status(500).json({ error: 'Something went wrong on the server.' });
 });
 
