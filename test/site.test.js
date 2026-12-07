@@ -485,3 +485,38 @@ test('`npm run reset-password` lists accounts and makes a reset link in Terminal
   assert.ok((await actions()).includes('reset.done'));
   assert.match(JSON.stringify((await get('/api/admin/activity', { cookie: admin })).json.events), /made in Terminal/);
 });
+
+// ---- admin guide (docs/admin-guide.md) -----------------------------------------
+const guide = require('../server/guide');
+const GUIDE_MD = fs.readFileSync(guide.FILE, 'utf8');
+
+test('the admin guide is on the site, for admins only', async () => {
+  assert.equal((await get('/admin/guide')).status, 403);
+  assert.equal((await get('/admin/guide', { cookie: member })).status, 403);
+  const page = await get('/admin/guide', { cookie: admin });
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<h1>Patchwork admin guide<\/h1>/);
+  assert.match(page.text, /On this page/);
+  assert.match(page.text, /<h2 id="faq">FAQ<\/h2>/);
+  assert.match((await get('/admin')).text, /href="\/admin\/guide"/);
+});
+
+test('the admin guide escapes text, and its links and commands still exist', async () => {
+  const html = guide.render('## A <b>title</b>\n\nHi <script>x</script> `<i>` [bad](javascript:alert(1)) [ok](#a-btitleb)');
+  assert.doesNotMatch(html, /<script>|<b>|<i>|href="javascript/);
+  assert.match(html, /<a href="#a-btitleb">ok<\/a>/);
+
+  // Links to sections within the guide point at real headings.
+  const ids = new Set([...GUIDE_MD.matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => guide.slug(m[1])));
+  for (const [, id] of GUIDE_MD.matchAll(/\]\(#([\w-]+)\)/g)) assert.ok(ids.has(id), `#${id} matches a heading`);
+
+  // Every `npm run …` it mentions is a real command.
+  const scripts = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts;
+  for (const [, name] of GUIDE_MD.matchAll(/`npm run ([\w-]+)/g)) assert.ok(scripts[name], `npm run ${name}`);
+
+  // Every site address it mentions works (for an admin), and files it names exist.
+  for (const [, url] of GUIDE_MD.matchAll(/`(\/[\w/-]*)`/g)) {
+    assert.equal((await get(url, { cookie: admin })).status, 200, url);
+  }
+  for (const [, file] of GUIDE_MD.matchAll(/`([\w/-]+\.md)`/g)) assert.ok(fs.existsSync(path.join(ROOT, file)), file);
+});

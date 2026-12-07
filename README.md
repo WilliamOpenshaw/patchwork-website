@@ -19,6 +19,7 @@ This is a self-hosted port of the original Softr site (`patchwork-neuro.softr.ap
 | Log in / Sign up | `/login`, `/signup` |
 | Choose a new password (from a reset link) | `/reset-password` |
 | Moderation (admins only) | `/admin` |
+| Admin guide (admins only), from `docs/admin-guide.md` | `/admin/guide` |
 | Activity log (admins only) | `/admin/activity` |
 
 Features:
@@ -57,6 +58,11 @@ To stop the site, press `Ctrl+C` in that window.
    ```
 
 3. Refresh the site. A **Moderation** link appears in the menu.
+
+New admins should read the **Admin guide** (**Moderation → 📘 Admin guide**,
+or [`docs/admin-guide.md`](docs/admin-guide.md)). It covers what admins can
+and can't do, reports, suspensions, password resets, the content editor, the
+activity log, safety, and a FAQ.
 
 ### When someone forgets their username or password
 
@@ -377,6 +383,7 @@ server/        Node.js server (Express + built-in SQLite)
 views/         HTML pages (layout.html wraps every page)
 public/        CSS, browser JavaScript and images
 scripts/       make-admin, reset-password, backup, log, auto-start and update-site helpers
+docs/          admin-guide.md: the admin team's guide (also shown at /admin/guide)
 test/          automated tests (npm test)
 .github/       GitHub checks and pull request template
 data/          (created automatically, not in Git) database and uploads
