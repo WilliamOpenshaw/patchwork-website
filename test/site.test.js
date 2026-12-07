@@ -82,7 +82,7 @@ let admin, member;
 // ---- pages -----------------------------------------------------------------
 test('every page loads', async () => {
   for (const url of ['/', '/our-team', '/patchy-s-story', '/form', '/terminology', '/neurodivergent-conditions',
-    '/tag/artwork', '/login', '/signup', '/admin', '/admin/content', '/admin/activity']) {
+    '/community-guidelines', '/how-to-make-a-zine', '/tag/artwork', '/login', '/signup', '/admin', '/admin/content', '/admin/activity']) {
     const res = await get(url);
     assert.equal(res.status, 200, url);
     assert.match(res.text, /<title>/, url);
@@ -97,6 +97,13 @@ test('pages show the original content', async () => {
   assert.equal((await get('/terminology')).text.match(/<dt>/g).length, 10, 'glossary terms');
   assert.equal((await get('/neurodivergent-conditions')).text.match(/class="condition card"/g).length, 8, 'conditions');
   assert.equal((await get('/patchy-s-story')).text.match(/<figure>/g).length, 5, 'story pictures');
+  const guidelines = (await get('/community-guidelines')).text;
+  assert.equal(guidelines.match(/class="condition card"/g).length, 8, 'guideline sections');
+  assert.equal(guidelines.match(/class="btn-listen"/g).length, 8, 'a Listen button per guideline section');
+  assert.equal((await get('/how-to-make-a-zine')).text.match(/class="condition card"/g).length, 3, 'zine how-to sections');
+  for (const url of ['/community-guidelines', '/how-to-make-a-zine']) {
+    assert.doesNotMatch((await get(url)).text, /\{\{/, `no unfilled placeholders on ${url}`);
+  }
   assert.doesNotMatch(home, /\{\{/, 'no unfilled placeholders');
 });
 
@@ -110,6 +117,9 @@ test('old Softr links redirect', async () => {
   const res = await get('/lived-experience');
   assert.equal(res.status, 301);
   assert.equal(res.headers.get('location'), '/tag/lived-experiences');
+  const guidelines = await get('/communityguidelines');
+  assert.equal(guidelines.status, 301);
+  assert.equal(guidelines.headers.get('location'), '/community-guidelines');
 });
 
 // ---- accounts and forum ----------------------------------------------------

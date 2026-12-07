@@ -143,6 +143,11 @@ app.get('/terminology', (_req, res) => render(res, 'terminology', { title: conte
 app.get('/neurodivergent-conditions', (_req, res) =>
   render(res, 'conditions', { title: content.raw('conditions.title'), active: 'resources' })
 );
+app.get('/community-guidelines', (_req, res) =>
+  render(res, 'guidelines', { title: content.raw('guidelines.title'), active: 'resources' })
+);
+app.get('/communityguidelines', (_req, res) => res.redirect(301, '/community-guidelines')); // old Softr address
+app.get('/how-to-make-a-zine', (_req, res) => render(res, 'how-to-zine', { title: content.raw('zine.title'), active: 'resources' }));
 app.get('/admin/content', (_req, res) => render(res, 'admin-content', { title: 'Edit site content', scripts: ['content-editor'] }));
 // Log in / sign up. The pages' script normally sends these through the API,
 // but the forms also work as plain HTML POSTs (no JavaScript needed), so a
