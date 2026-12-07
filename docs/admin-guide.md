@@ -1,0 +1,373 @@
+# Patchwork admin guide
+
+Welcome to the admin team, and thank you for helping. 💛
+
+This guide explains what admins do on Patchwork, what you can and can't do,
+and what to do when you're not sure. You don't need to memorise it. Come back
+whenever something comes up. On the site it's at **Moderation → Admin guide**.
+
+## What being an admin means
+
+Patchwork is a community for neurodivergent people. Members share art,
+writing, advice, questions and stories in whatever way feels comfortable to
+them. Many of them have been left out or misunderstood in other places
+online, so feeling safe here really matters.
+
+As an admin, your job is to:
+
+- **Keep the space safe and kind**, mostly by checking reports and removing
+  posts or replies that break the rules.
+- **Help members** who are stuck, for example someone who can't log in.
+- **Keep the site's words and pictures up to date** with the content editor.
+- **Notice when something is wrong** and tell the site owner.
+
+You're not expected to fix everything yourself, or to be online all the time.
+When in doubt, **pause and ask** another admin or the site owner. Asking is
+always better than guessing.
+
+## The golden rules
+
+1. **Be kind, even when you're removing something.** Most mistakes are
+   misunderstandings, not bad intentions. Different people communicate in
+   different ways, and that's part of what this community celebrates.
+2. **Keep members' information private.** Don't share screenshots of reports,
+   members' posts or the activity log outside the admin team.
+3. **Never ask for anyone's password.** You never need it, and nobody, not
+   even the site owner, can see it.
+4. **Your actions are recorded.** Deleting, suspending, editing site content
+   and making reset links all show in the activity log with your username.
+   That protects you as well as the members.
+5. **If someone might be in danger, tell a trusted adult or the site owner
+   straight away.** See [When to get help right away](#when-to-get-help-right-away).
+
+## Where your admin tools are
+
+When you're logged in as an admin, a **Moderation** link appears in the menu.
+It opens `/admin`, which has:
+
+- **Open reports**: posts and replies that members have reported.
+- **Members**: everyone with an account, with buttons to suspend them or make
+  a password reset link.
+- **✏️ Edit site content**: change the words and pictures on the site.
+- **📋 Activity log**: what has happened on the site, and whether it's running well.
+- **📘 Admin guide**: this guide.
+
+On posts and replies around the forum, admins also get a **Delete** button on
+everyone's posts, not just their own.
+
+## Checking reports
+
+Members can press **Report** under any post or reply and say what's wrong.
+Reports collect under **Open reports** on the Moderation page. Try to look at
+them every day or two.
+
+For each report:
+
+1. Read the reason (if they gave one) and the preview.
+2. Press **Open** to see it on the site, with everything around it. Context
+   matters: a joke between friends can look harsh on its own.
+3. Decide:
+   - **It's fine.** Press **Mark as handled**. Nothing happens to the post.
+   - **It breaks the rules.** Delete the post or reply (see below), then press
+     **Mark as handled**.
+   - **You're not sure.** Leave it open and ask another admin or the owner.
+4. If someone might be in danger, see
+   [When to get help right away](#when-to-get-help-right-away) first.
+
+The member who was reported isn't told who reported them, and you shouldn't
+tell them either.
+
+## Deleting posts and replies
+
+Open the post and press **Delete** under the post or reply.
+
+- **Deleting a post also deletes all of its replies and pictures.**
+- **Deleting can't be undone.** There's no bin to restore it from. If you
+  might need it later (for example, to show the owner), describe it in your
+  message to them before deleting it. Don't keep screenshots of members' posts.
+- You can't edit someone else's post. If only one part is a problem, you can
+  delete it and kindly let the member know they're welcome to post it again
+  without that part.
+
+Delete things that are mean, hateful, unsafe, spam, or someone else's private
+information. Don't delete things just because you disagree with them or don't
+understand them.
+
+## Suspending and unsuspending members
+
+On the Moderation page, under **Members**, press **Suspend** next to someone.
+
+- They're logged out straight away and can't log back in until someone
+  unsuspends them.
+- **Their old posts and replies stay on the site.** Delete any that break the rules separately.
+- Press **Unsuspend** to undo it. Nothing else about their account changes.
+- You can't suspend yourself.
+
+Suspending is a big step. Use it when someone keeps breaking the rules after
+a reminder, is clearly here to hurt people, or is posting spam. **Talk to
+another admin or the owner first unless it's urgent.** Never suspend another
+admin. Talk to the site owner instead.
+
+## Helping someone who can't log in
+
+Accounts on Patchwork don't have email addresses, so there's no "email me a
+new password" button. Instead, an admin makes a **reset link**.
+
+**If someone forgot their username:** find them in the **Members** list (look
+at when they joined, or what they posted) and tell them their username. That's
+all they need.
+
+**If someone forgot their password:**
+
+1. **Make sure it's really them.** Only help if they asked you in person, or
+   somewhere you already know is really them. If a stranger messages you
+   saying "I'm @someone, reset my password", don't. Anyone with the link can
+   take over the account.
+2. On the Moderation page, under **Members**, press **Reset link** next to
+   their name and confirm.
+3. Press **Copy link** and send it to them privately.
+4. They open it, choose a new password (typing it twice), and they're logged in.
+
+Good to know:
+
+- The link works **once**, for **24 hours**. If it runs out, make a new one.
+- Making a new link cancels the old one.
+- Their old password keeps working until they use the link. After that, they're
+  logged out on all their other devices.
+- **You never see or choose their new password.**
+- Making the link and using it both show in the activity log.
+
+## Editing the site's words and pictures
+
+**Moderation → ✏️ Edit site content** lets you change the text and pictures on
+the home page, tags, Our Team, Patchy's Story, the glossary, the conditions
+page, the log in page, and the announcement bar at the top of every page.
+
+- Each box saves on its own, and the change appears on the site **straight away**.
+- Press **Preview** to see how it will look before you save.
+- **History** shows every saved version and who saved it. Press
+  **Restore this version** to go back to one.
+- **Reset to original** brings back the original wording.
+- **Formatting help** at the top of the editor shows how to make bold text,
+  links, headings, lists and pictures.
+- **Insert picture** uploads a picture from your device. Use pictures you're
+  allowed to use, and describe each one when it asks, so people using screen
+  readers know what's in it.
+
+The **Announcement bar** is good for events or "the site will be down
+tonight" notices. Leave it empty to hide it.
+
+Because everything is saved in History, you can't permanently break anything
+here. Still, check the page after you save.
+
+## Checking the activity log
+
+**Moderation → 📋 Activity log** shows:
+
+- **Right now:** whether the site is running, its uptime, the last backup,
+  recent warnings and failed logins, and free storage. Anything shown in red
+  needs a look.
+- **Activity:** what happened and who did it, such as sign-ups, logins, posts,
+  deletions, reports, suspensions, content edits and reset links. Filter it
+  by kind, or tick **Only warnings**.
+- **Last 30 days:** page views, visitors and active members per day.
+- **Starts and stops:** each time the site started, and how it stopped.
+
+**What to look for:**
+
+- **Lots of failed logins for one account.** Someone may be trying to guess the
+  password. Tell the owner.
+- **A backup warning, or "Stopped suddenly".** Tell the owner. It usually means the
+  computer lost power or restarted.
+- **Something an admin did that you don't recognise.** Ask about it.
+
+The log never contains passwords, IP addresses or what anyone typed into the
+log in form. Entries are kept for a year.
+
+## What you can and can't do
+
+**As an admin you can:**
+
+- Read reports and mark them as handled
+- Delete anyone's posts and replies
+- Suspend and unsuspend members
+- Make password reset links for members
+- Look up usernames in the Members list
+- Edit the site's words and pictures, and undo edits
+- Read the activity log
+
+**As an admin you can't:**
+
+- See anyone's password. They're scrambled so that nobody can read them.
+- See email addresses, real names or locations. The site doesn't collect them.
+- See who a visitor is from the visit counts. Visitors aren't tracked.
+- Edit other people's posts. You can only delete them.
+- Undo a deleted post or reply.
+- Delete someone's account. Suspend it instead, and ask the owner.
+- Make someone an admin, or remove an admin.
+- Change the site's code, design or address.
+- Restart the site, run backups or restore old data.
+
+## Things only the site owner does
+
+The site runs on the owner's own computer. These jobs happen there, in
+Terminal, so only the owner does them:
+
+- **Making someone an admin or removing an admin:** `npm run make-admin`
+- **Resetting a password when no admin can log in:** `npm run reset-password`
+- **Checking the site's health from the computer:** `npm run log`
+- **Backups:** these run automatically every night, and the owner can restore one.
+- **Publishing code changes:** run the update script, after a pull request has been merged on GitHub.
+- **Fixing the site when it's down.**
+
+If you'd like to help change the site's code, read `CONTRIBUTING.md` in the
+project. It explains how to suggest changes safely.
+
+## When to get help right away
+
+Some things are too big for any admin to handle alone. **Stop and tell the
+site owner or a trusted adult (a parent, teacher or school counsellor) straight
+away** if you see:
+
+- Someone saying they might hurt themselves or someone else
+- Someone who seems to be in danger, or being hurt or threatened
+- Anyone asking a young person for photos, personal details, or to meet up
+- Sexual content, especially involving anyone under 18
+- Threats, or someone sharing another person's private information
+
+What to do:
+
+1. **If someone is in immediate danger, contact your local emergency number.**
+2. Tell the site owner or a trusted adult. Say which post it is and when you saw it.
+3. Only delete it if leaving it up would hurt people, and describe it to the
+   owner before you do.
+4. **Look after yourself.** It's OK to find this upsetting. Talk to someone
+   you trust about it.
+
+You're never in trouble for asking for help, even if it turns out to be nothing.
+
+## Privacy and keeping members safe
+
+- Don't share anything from the admin pages (reports, the Members list, the
+  activity log) outside the admin team.
+- Don't try to find out who a member is in real life.
+- Don't contact members outside Patchwork about moderation unless you already
+  know them, or the owner has said it's OK.
+- Only send reset links to someone you're sure is the account owner.
+- Log out of the site on shared or school computers.
+- Pick a strong password for your own admin account (a long phrase works
+  well), and don't use it anywhere else.
+
+## Being a good moderator
+
+- **Assume good intentions first.** Someone who's blunt, uses lots of capitals,
+  or goes off topic may just communicate differently.
+- **Explain, don't scold.** If you need to remind someone of the rules, keep
+  it short, kind and specific: what was the problem, and what they can do instead.
+- **Be consistent.** Treat everyone, including your friends, the same way.
+- **Take a break when you need one.** Moderating can be tiring. The other
+  admins and the owner can cover for you.
+- **Talk to each other.** If you made a decision others should know about,
+  tell the admin team.
+
+## FAQ
+
+### Can I see someone's password?
+
+No. Passwords are scrambled when they're saved, so they can't be read back,
+not even by the site owner. If someone can't log in, make them a reset link.
+
+### A member says they forgot their username. What do I do?
+
+Find them in the **Members** list on the Moderation page and tell them their
+username. Usernames aren't secret: they show on every post.
+
+### Someone messaged me asking for a password reset. Should I make one?
+
+Only if you're sure it's really them, for example they asked you in person or
+somewhere you already know is really them. Anyone with the link can take over
+the account. If you're not sure, ask another admin or the owner first.
+
+### I made a reset link but they didn't use it in time. Now what?
+
+Make a new one. Links work for 24 hours, and making a new link cancels the old one.
+
+### I deleted something by mistake. Can I get it back?
+
+Not from the website. Tell the site owner straight away. They may be able to
+get it from the nightly backup, but it isn't guaranteed.
+
+### I made a mistake in the site content. How do I fix it?
+
+Open **History** on that box and press **Restore this version** on an earlier
+version, or press **Reset to original**.
+
+### Will the member know I deleted their post or suspended them?
+
+Their post will just be gone, and a suspended member won't be able to log in.
+The site doesn't send messages. If you know them, a short, kind explanation
+helps. Other admins can see what you did in the activity log.
+
+### Will a member know who reported them?
+
+No. Only admins can see who sent a report. Keep it that way.
+
+### What's the difference between deleting and suspending?
+
+Deleting removes one post or reply, forever. Suspending stops a person from
+logging in, but leaves their posts. You can undo a suspension, but not a deletion.
+
+### Can I make my friend an admin?
+
+No. Only the site owner can make admins. If you think someone would be a good
+admin, suggest them to the owner.
+
+### Can I delete a member's account?
+
+No. Suspend it if needed and tell the owner.
+
+### The site is down or really slow. What should I do?
+
+Tell the site owner. The site runs on their computer, so it may have lost
+power or the internet. The activity log's **Starts and stops** section shows
+what happened once it's back.
+
+### Someone keeps posting spam. What do I do?
+
+Delete the spam posts, then suspend the account. Tell the owner if there's
+a lot of it.
+
+### There's a disagreement between members. Should I step in?
+
+Disagreeing is fine. Step in if it turns mean, personal or hurtful. A short,
+kind reminder is usually enough. Delete posts that are hurtful, and ask
+another admin if it keeps going.
+
+### I saw something upsetting while moderating. What should I do?
+
+Step away from it and talk to someone you trust. If someone might be in
+danger, see [When to get help right away](#when-to-get-help-right-away). You
+don't have to deal with it alone.
+
+### Does the site track what I do as an admin?
+
+Yes. Your deletions, suspensions, content edits and reset links show in the
+activity log with your username. It isn't there to catch you out. It helps the
+team see what happened, and it shows you did the right thing.
+
+### I want to change something about how the site works. How?
+
+Tell the owner your idea. If you're comfortable with code, `CONTRIBUTING.md`
+explains how to suggest a change on GitHub.
+
+### Something isn't covered here. Who do I ask?
+
+Another admin or the site owner. If it comes up a lot, ask for it to be added
+to this guide.
+
+## About this guide
+
+This guide lives in the project as `docs/admin-guide.md`, and the
+**Admin guide** page on the site shows the same file, so the two always match.
+To change it, edit that file and open a pull request (see `CONTRIBUTING.md`).
+The change appears on the site after the owner publishes it.

@@ -8,6 +8,7 @@ const auth = require('./auth');
 const api = require('./api');
 const content = require('./content');
 const activity = require('./activity');
+const guide = require('./guide');
 const { inline } = require('./markup');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -214,6 +215,18 @@ app.post('/reset-password', express.urlencoded({ extended: false, limit: '10kb' 
   res.redirect(303, '/');
 });
 app.get('/admin', (_req, res) => render(res, 'admin', { title: 'Moderation', scripts: ['admin'] }));
+// The admin guide (docs/admin-guide.md). Rendered on the server, so it's
+// checked here rather than by a page script.
+app.get('/admin/guide', (req, res) => {
+  if (req.user?.role !== 'admin') {
+    return render(res, 'admin-guide', {
+      title: 'Admin guide',
+      status: 403,
+      vars: { guide: '<h1>Admin guide</h1><p class="muted">Only admins can see this page. Please log in with an admin account.</p>' },
+    });
+  }
+  render(res, 'admin-guide', { title: 'Admin guide', vars: { guide: guide.html({ fresh: DEV }) } });
+});
 app.get('/admin/activity', (_req, res) => render(res, 'admin-activity', { title: 'Activity log', scripts: ['activity'] }));
 
 app.get('/tag/:slug', (req, res, next) => {

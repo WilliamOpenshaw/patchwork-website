@@ -78,6 +78,9 @@ green, click **Merge pull request**.
   npm package unless it's clearly worth it, and say why in the pull request.
 - **Add or update a test** in `test/` when you change how something behaves.
 - **Small pull requests** are easier to follow, and to undo if needed.
+- **Changing something admins see or do?** Update the admin guide,
+  `docs/admin-guide.md`, in the same pull request. It's what the admin team
+  reads, and the site shows it at **Moderation → Admin guide**.
 
 ## Security rules the code relies on
 

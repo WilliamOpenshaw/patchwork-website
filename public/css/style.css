@@ -313,6 +313,17 @@ table { width: 100%; border-collapse: collapse; background: var(--white); border
 th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 tr.banned td { color: #b3261e; }
 
+/* ---------- admin guide (docs/admin-guide.md) ---------- */
+.guide h2 { margin-top: 2.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.guide h3 { margin-top: 1.5rem; }
+.guide h2, .guide h3 { scroll-margin-top: 5rem; overflow-wrap: anywhere; }
+.guide li { margin: 0.3rem 0; }
+.guide li > ul { margin-top: 0.3rem; }
+.guide code { overflow-wrap: anywhere; background: rgba(0, 0, 0, 0.06); padding: 0 0.25em; border-radius: 4px; }
+.guide .guide-toc { margin: 1.5rem 0; }
+.guide .guide-toc h2 { margin: 0 0 0.5rem; padding: 0; border: 0; font-size: 1.1rem; }
+.guide .guide-toc ul { margin: 0; padding-left: 1.2rem; columns: 2 16rem; column-gap: 2rem; }
+
 /* ---------- admin: password reset links ---------- */
 .member-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .member-actions .link-btn { white-space: nowrap; }
