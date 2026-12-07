@@ -165,8 +165,8 @@ Good to know:
 
 **Moderation → ✏️ Edit site content** lets you change the text and pictures on
 the home page, tags, Our Team, Patchy's Story, the glossary, the conditions
-page, the Community Guidelines, How To Make A Zine, the log in page, and the
-announcement bar at the top of every page.
+page, the Community Guidelines, How To Make A Zine, the log in page, the
+Instagram link, and the announcement bar at the top of every page.
 
 - Each box saves on its own, and the change appears on the site **straight away**.
 - Press **Preview** to see how it will look before you save.

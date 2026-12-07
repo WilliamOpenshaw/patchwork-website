@@ -45,6 +45,12 @@ const TYPES = {
       /^https:\/\/docs\.google\.com\/forms\/[\w\-./?=&%]+$/.test(v) ? null : 'Use a Google Forms link that starts with https://docs.google.com/forms/',
     render: (v) => esc(v),
   },
+  instagram: {
+    max: 200,
+    validate: (v) =>
+      /^https:\/\/(www\.)?instagram\.com\/[\w.]+\/?$/.test(v) ? null : 'Use an Instagram profile link like https://www.instagram.com/yourname/',
+    render: (v) => esc(v),
+  },
   // One team member per line.
   lines: {
     max: 3000,
@@ -107,6 +113,8 @@ const add = (group, page, key, label, type, def, help) => FIELDS.push({ group, p
 add('Whole site', '/', 'site.announcement', 'Announcement bar', 'longtext', '',
   'Shown at the top of every page. Leave empty to hide it. Good for events or maintenance notices.');
 add('Whole site', '/', 'site.tagline', 'Footer tagline', 'text', 'Different Patches, Beautiful together.');
+add('Whole site', '/', 'site.instagram', 'Instagram link', 'instagram', 'https://www.instagram.com/patchwork.neuro/',
+  'Shown as “Our Instagram” in the Resources menu and at the bottom of every page.');
 
 // Log in
 add('Log in', '/login', 'login.forgot', 'Forgotten password note', 'text',
@@ -362,7 +370,7 @@ function validate(key, value) {
   if (typeof value !== 'string') return 'Missing value.';
   if (value.length > t.max) return `That’s too long (limit ${t.max.toLocaleString()} characters).`;
   if (t.validate && value !== '') return t.validate(value);
-  if ((f.type === 'image' || f.type === 'url') && value === '') return 'This can’t be empty. Use “Reset to original” instead.';
+  if ((f.type === 'image' || f.type === 'url' || f.type === 'instagram') && value === '') return 'This can’t be empty. Use “Reset to original” instead.';
   return null;
 }
 

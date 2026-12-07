@@ -104,6 +104,7 @@ test('pages show the original content', async () => {
   for (const url of ['/community-guidelines', '/how-to-make-a-zine']) {
     assert.doesNotMatch((await get(url)).text, /\{\{/, `no unfilled placeholders on ${url}`);
   }
+  assert.match(home, /<a href="https:\/\/www\.instagram\.com\/patchwork\.neuro\/" rel="noopener">Our Instagram<\/a>/, 'Instagram link');
   assert.doesNotMatch(home, /\{\{/, 'no unfilled placeholders');
 });
 
@@ -202,6 +203,8 @@ test('content editor rejects bad values', async () => {
   const bad = [
     ['home.hero_image', 'https://evil.example/x.png'],
     ['feedback.form_url', 'https://evil.example/form'],
+    ['site.instagram', 'https://evil.example/patchwork.neuro/'],
+    ['site.instagram', 'javascript:alert(1)'],
     ['home.banner_title', 'x'.repeat(1000)],
   ];
   for (const [key, value] of bad) {

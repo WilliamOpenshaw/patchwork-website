@@ -48,7 +48,7 @@
     if (BIG[f.type]) {
       input = el('textarea', { id: 'f-' + f.key, rows: String(BIG[f.type]), maxlength: String(f.max), spellcheck: 'true' });
     } else {
-      input = el('input', { id: 'f-' + f.key, maxlength: String(f.max), type: isImage || f.type === 'url' ? 'url' : 'text' });
+      input = el('input', { id: 'f-' + f.key, maxlength: String(f.max), type: isImage || f.type === 'url' || f.type === 'instagram' ? 'url' : 'text' });
       if (isImage) input.type = 'text';
     }
     input.value = f.value;
