@@ -1,0 +1,16 @@
+<section class="page post-browser" id="my-patches" data-mine="1">
+  <h1>{{c:mine.title}}</h1>
+  <p class="lead">{{c:mine.intro}}</p>
+  <p class="composer-guest card" id="mine-guest" hidden>Please <a href="/login" data-next>log in</a> to see your patches.</p>
+
+  <div id="mine-area" hidden>
+    <p><a class="btn-primary" href="/share">Share a new patch</a></p>
+    <form class="filter-bar" id="filter-form" role="search">
+      <label for="filter-q">Search my patches</label>
+      <input id="filter-q" type="search" maxlength="100" autocomplete="off">
+    </form>
+    <div class="post-list" id="post-list" aria-live="polite"></div>
+    <p class="empty-note" id="no-posts" hidden data-searching="None of your patches match that search.">You haven't shared any patches yet. <a href="/share">Share your first one!</a></p>
+    <p class="center"><button class="btn-secondary" id="load-more" type="button" hidden>Load more</button></p>
+  </div>
+</section>

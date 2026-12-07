@@ -158,63 +158,120 @@ function imagesFor(postIds) {
   return out;
 }
 
-router.get('/tags/:slug/posts', (req, res) => {
-  if (!TAG_SLUGS.has(req.params.slug)) return res.status(404).json({ error: 'Unknown tag.' });
-  const before = Number(req.query.before) || Number.MAX_SAFE_INTEGER;
+const MAX_TAGS = 3;
+const tagName = (slug) => (TAG_SLUGS.has(slug) ? content.raw(`tag.${slug}.name`) : slug);
+
+function tagsFor(postIds) {
+  if (!postIds.length) return {};
+  const rows = db
+    .prepare(`SELECT post_id, tag FROM post_tags WHERE post_id IN (${postIds.map(() => '?').join(',')})`)
+    .all(...postIds);
+  const out = {};
+  for (const r of rows) (out[r.post_id] ||= []).push(r.tag);
+  // Same order as the home page, so tags always show up in a familiar order.
+  const order = TAGS.map((t) => t.slug);
+  for (const id in out) out[id] = out[id].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((slug) => ({ slug, name: tagName(slug) }));
+  return out;
+}
+
+// Lists posts, newest first. Used by tag pages, the Patch Gallery and My patches.
+//   tag     only posts in this tag
+//   q       words to search for in the title, subtitle and text
+//   mine=1  only the logged-in member's own posts
+//   before  for "Load more": only posts older than this id
+function listPosts(req, res, tag) {
+  if (tag && !TAG_SLUGS.has(tag)) return res.status(404).json({ error: 'Unknown tag.' });
+  const where = ['p.id < ?'];
+  const params = [Number(req.query.before) || Number.MAX_SAFE_INTEGER];
+  if (tag) {
+    where.push('EXISTS (SELECT 1 FROM post_tags t WHERE t.post_id = p.id AND t.tag = ?)');
+    params.push(tag);
+  }
+  if (req.query.mine) {
+    if (!req.user) return res.status(401).json({ error: 'Please log in to see your patches.' });
+    where.push('p.user_id = ?');
+    params.push(req.user.id);
+  }
+  // Each word must appear somewhere. % and _ are searched for as themselves.
+  const words = clean(req.query.q, 100).split(/\s+/).filter(Boolean).slice(0, 8);
+  for (const w of words) {
+    where.push("(p.title LIKE ? ESCAPE '\\' OR p.subtitle LIKE ? ESCAPE '\\' OR p.body LIKE ? ESCAPE '\\')");
+    const like = `%${w.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+    params.push(like, like, like);
+  }
   const posts = db
     .prepare(
-      `SELECT p.id, p.title, substr(p.body, 1, 280) AS excerpt, p.created_at, u.username,
+      `SELECT p.id, p.title, p.subtitle, substr(p.body, 1, 280) AS excerpt, p.created_at, u.username,
               (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count
          FROM posts p JOIN users u ON u.id = p.user_id
-        WHERE p.tag = ? AND p.id < ?
+        WHERE ${where.join(' AND ')}
         ORDER BY p.id DESC LIMIT ?`
     )
-    .all(req.params.slug, before, PAGE_SIZE + 1);
+    .all(...params, PAGE_SIZE + 1);
   const more = posts.length > PAGE_SIZE;
   const page = posts.slice(0, PAGE_SIZE);
-  const imgs = imagesFor(page.map((p) => p.id));
-  res.json({ posts: page.map((p) => ({ ...p, images: imgs[p.id] || [] })), more });
-});
+  const ids = page.map((p) => p.id);
+  const imgs = imagesFor(ids);
+  const tags = tagsFor(ids);
+  res.json({ posts: page.map((p) => ({ ...p, images: imgs[p.id] || [], tags: tags[p.id] || [] })), more });
+}
 
-router.post(
-  '/tags/:slug/posts',
-  auth.requireUser,
-  limit('post', 10, 10 * 60 * 1000),
-  withUpload('images', 4),
-  (req, res) => {
-    if (!TAG_SLUGS.has(req.params.slug)) return res.status(404).json({ error: 'Unknown tag.' });
-    const title = clean(req.body.title, 150);
-    const body = clean(req.body.body, 10000);
-    if (!title) return res.status(400).json({ error: 'Please add a title.' });
-    if (!body && !(req.files || []).length) {
-      return res.status(400).json({ error: 'Write something or attach an image.' });
-    }
-    const names = saveImages(req.files);
-    const { lastInsertRowid } = db
-      .prepare('INSERT INTO posts (tag, user_id, title, body) VALUES (?, ?, ?, ?)')
-      .run(req.params.slug, req.user.id, title, body);
-    const id = Number(lastInsertRowid);
-    const ins = db.prepare('INSERT INTO post_images (post_id, filename, sort) VALUES (?, ?, ?)');
-    names.forEach((n, i) => ins.run(id, n, i));
-    activity.record(
-      'forum',
-      'post.create',
-      `@${req.user.username} posted “${activity.short(title)}” in ${content.raw(`tag.${req.params.slug}.name`)} (post ${id}).`,
-      { user: req.user }
-    );
-    res.json({ id });
+router.get('/posts', (req, res) => listPosts(req, res, req.query.tag ? String(req.query.tag) : null));
+router.get('/tags/:slug/posts', (req, res) => listPosts(req, res, req.params.slug));
+
+// The chosen tags, from the form's "tags" boxes (one value, or several).
+function chosenTags(req, alsoTag) {
+  const raw = [].concat(req.body.tags ?? []).map(String);
+  if (alsoTag) raw.unshift(alsoTag);
+  return [...new Set(raw)];
+}
+
+function createPost(req, res, tags) {
+  if (!tags.length) return res.status(400).json({ error: 'Please pick at least one tag.' });
+  if (tags.length > MAX_TAGS) return res.status(400).json({ error: `Please pick up to ${MAX_TAGS} tags.` });
+  if (tags.some((t) => !TAG_SLUGS.has(t))) return res.status(400).json({ error: 'Unknown tag.' });
+  const title = clean(req.body.title, 150);
+  const subtitle = clean(req.body.subtitle, 200).replace(/\n+/g, ' ');
+  const body = clean(req.body.body, 10000);
+  if (!title) return res.status(400).json({ error: 'Please add a title.' });
+  if (!body && !(req.files || []).length) {
+    return res.status(400).json({ error: 'Write something or attach an image.' });
   }
-);
+  const names = saveImages(req.files);
+  const { lastInsertRowid } = db
+    .prepare('INSERT INTO posts (tag, user_id, title, subtitle, body) VALUES (?, ?, ?, ?, ?)')
+    .run(tags[0], req.user.id, title, subtitle, body);
+  const id = Number(lastInsertRowid);
+  const addTag = db.prepare('INSERT INTO post_tags (post_id, tag) VALUES (?, ?)');
+  tags.forEach((t) => addTag.run(id, t));
+  const ins = db.prepare('INSERT INTO post_images (post_id, filename, sort) VALUES (?, ?, ?)');
+  names.forEach((n, i) => ins.run(id, n, i));
+  const where = tags.map(tagName);
+  const list = where.length > 1 ? `${where.slice(0, -1).join(', ')} and ${where[where.length - 1]}` : where[0];
+  activity.record('forum', 'post.create', `@${req.user.username} posted “${activity.short(title)}” in ${list} (post ${id}).`, {
+    user: req.user,
+  });
+  res.json({ id });
+}
+
+const postGuards = [auth.requireUser, limit('post', 10, 10 * 60 * 1000), withUpload('images', 4)];
+router.post('/posts', ...postGuards, (req, res) => createPost(req, res, chosenTags(req)));
+// Older address: the tag in the address is always one of the post's tags.
+router.post('/tags/:slug/posts', ...postGuards, (req, res) => {
+  if (!TAG_SLUGS.has(req.params.slug)) return res.status(404).json({ error: 'Unknown tag.' });
+  createPost(req, res, chosenTags(req, req.params.slug));
+});
 
 router.get('/posts/:id', (req, res) => {
   const post = db
     .prepare(
-      `SELECT p.id, p.tag, p.title, p.body, p.created_at, p.user_id, u.username
+      `SELECT p.id, p.tag, p.title, p.subtitle, p.body, p.created_at, p.user_id, u.username
          FROM posts p JOIN users u ON u.id = p.user_id WHERE p.id = ?`
     )
     .get(Number(req.params.id));
   if (!post) return res.status(404).json({ error: 'Post not found.' });
-  post.tag_name = TAG_SLUGS.has(post.tag) ? content.raw(`tag.${post.tag}.name`) : post.tag;
+  post.tag_name = tagName(post.tag);
+  post.tags = tagsFor([post.id])[post.id] || [];
   post.images = imagesFor([post.id])[post.id] || [];
   post.can_delete = canModify(req.user, post.user_id);
   const comments = db

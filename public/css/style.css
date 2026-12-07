@@ -275,6 +275,28 @@ textarea { resize: vertical; }
 .composer { margin-bottom: 1.5rem; }
 .composer h2 { font-size: 1.25rem; margin: 0; }
 .composer-guest { margin: 0; text-align: center; }
+/* Search and tag filter above post lists */
+.filter-bar { display: grid; gap: 0 1rem; margin-bottom: 1.25rem; }
+.filter-bar label { margin-top: 0.5rem; }
+.filter-bar select { width: 100%; padding: 0.65rem 0.8rem; border: 1px solid #d8ceb6; border-radius: 10px; background: #fff; font: inherit; color: var(--ink); }
+/* Wide screens: search box and tag menu side by side */
+@media (min-width: 640px) { .filter-bar.with-tag { grid-template-columns: 3fr minmax(12rem, 1fr); grid-template-rows: auto auto; grid-auto-flow: column; } }
+
+/* Tag boxes on the posting form */
+.tag-choices { border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.9rem 0.9rem; margin: 0.9rem 0 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.25rem 1rem; }
+.tag-choices legend { font-weight: 600; font-size: 0.95rem; padding: 0 0.3rem; }
+.tag-choice { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: 400; margin: 0.25rem 0; }
+.tag-choice input { margin-top: 0.3em; flex: none; }
+.tag-choice:has(input:disabled) { color: var(--ink-soft); }
+
+/* Tag labels on posts */
+.tag-chips { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tag-chips a { display: inline-block; padding: 0.15rem 0.65rem; border-radius: 999px; background: var(--butter); color: var(--ink); text-decoration: none; font-size: 0.85rem; border: 1px solid var(--line); }
+.tag-chips a:hover { border-color: var(--coral); color: var(--coral); }
+.subtitle { color: var(--ink-soft); font-size: 1.05rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.post-full .subtitle { font-size: 1.2rem; }
+
 .post-list { display: grid; gap: 1rem; }
 .post-card { display: flex; gap: 1.25rem; padding: 1.25rem; }
 .post-thumb img { width: 150px; height: 150px; object-fit: cover; border-radius: 10px; }

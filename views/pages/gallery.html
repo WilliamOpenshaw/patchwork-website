@@ -1,0 +1,18 @@
+<section class="page post-browser" id="gallery">
+  <h1>{{c:gallery.title}}</h1>
+  <p class="lead">{{c:gallery.intro}}</p>
+
+  <form class="filter-bar with-tag" id="filter-form" role="search">
+    <label for="filter-q">Search patches</label>
+    <input id="filter-q" type="search" maxlength="100" autocomplete="off">
+    <label for="filter-tag">Tag</label>
+    <select id="filter-tag">
+      <option value="">All tags</option>
+{{tagOptions}}
+    </select>
+  </form>
+
+  <div class="post-list" id="post-list" aria-live="polite"></div>
+  <p class="empty-note" id="no-posts" hidden data-searching="No patches match that search.">No patches yet. <a href="/share">Share the first one!</a></p>
+  <p class="center"><button class="btn-secondary" id="load-more" type="button" hidden>Load more</button></p>
+</section>

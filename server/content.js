@@ -336,6 +336,16 @@ add('How To Make A Zine', '/how-to-make-a-zine', 'zine.cards', 'Ways to make a z
 ].join('\n'), CARDS_HELP);
 add('How To Make A Zine', '/how-to-make-a-zine', 'zine.closing', 'Closing text', 'text', 'Have fun making zines!');
 
+// Patch Gallery, sharing, and My patches
+add('Patch Gallery', '/patch-gallery', 'gallery.title', 'Heading', 'text', 'Patch Gallery');
+add('Patch Gallery', '/patch-gallery', 'gallery.intro', 'Intro text', 'longtext',
+  'Every patch shared on Patchwork, newest first. Search for something, or pick a tag.');
+add('Share a patch', '/share', 'share.title', 'Heading', 'text', 'Share your patch!');
+add('Share a patch', '/share', 'share.intro', 'Intro text', 'longtext',
+  'Add pictures and words, pick up to 3 tags that fit, and post it on Patchwork.');
+add('My patches', '/my-patches', 'mine.title', 'Heading', 'text', 'My Patches');
+add('My patches', '/my-patches', 'mine.intro', 'Intro text', 'longtext', 'Everything you have shared on Patchwork.');
+
 // Feedback
 add('Feedback', '/form', 'feedback.intro', 'Intro text', 'longtext', 'It will mean a lot if you could complete this super quick survey about our website!');
 add('Feedback', '/form', 'feedback.form_url', 'Google Form link', 'url',

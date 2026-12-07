@@ -55,6 +55,9 @@ It opens `/admin`, which has:
 On posts and replies around the forum, admins also get a **Delete** button on
 everyone's posts, not just their own.
 
+To find a post, use the **Patch Gallery** (`/patch-gallery`) in the menu. It
+shows every post on the site, newest first, with a search box and a tag menu.
+
 ## Super users
 
 A few trusted people are **super users**. A super user is an admin who can
@@ -106,6 +109,7 @@ tell them either.
 Open the post and press **Delete** under the post or reply.
 
 - **Deleting a post also deletes all of its replies and pictures.**
+- **A post can be in up to 3 tags.** Deleting it removes it from all of them.
 - **Deleting can't be undone.** There's no bin to restore it from. If you
   might need it later (for example, to show the owner), describe it in your
   message to them before deleting it. Don't keep screenshots of members' posts.
@@ -165,7 +169,8 @@ Good to know:
 
 **Moderation → ✏️ Edit site content** lets you change the text and pictures on
 the home page, tags, Our Team, Patchy's Story, the glossary, the conditions
-page, the Community Guidelines, How To Make A Zine, the log in page, the
+page, the Community Guidelines, How To Make A Zine, the Patch Gallery, Share a
+patch and My patches pages, the log in page, the
 Instagram link, and the announcement bar at the top of every page.
 
 - Each box saves on its own, and the change appears on the site **straight away**.
@@ -327,6 +332,21 @@ get it from the nightly backup, but it isn't guaranteed.
 
 Open **History** on that box and press **Restore this version** on an earlier
 version, or press **Reset to original**.
+
+### The same post shows up in two tags. Is that a mistake?
+
+No. When members share a patch, they can pick up to 3 tags that fit, so one
+post can appear in several tags. It's still one post with one set of replies.
+If it needs deleting, deleting it once removes it everywhere. The activity log
+lists all of its tags, for example "posted … in Writing and Audio".
+
+### Where are the Patch Gallery, Share a patch and My patches pages?
+
+They're in the menu: **Patch Gallery** (`/patch-gallery`) shows every post, and
+**My Patches** has **Share a patch** (`/share`) and **My patches** (`/my-patches`),
+which shows the posts of whoever is logged in. The old Softr addresses for
+these pages still work. You can change their headings and intro text in
+**Edit site content**.
 
 ### Where are the Community Guidelines? Can I change them?
 

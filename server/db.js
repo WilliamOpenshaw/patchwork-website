@@ -67,4 +67,21 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 `);
 
+// Added after launch, so older databases get them here. These only add things:
+// existing posts keep their tag and words.
+if (!db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?').get('posts', 'subtitle')) {
+  db.exec("ALTER TABLE posts ADD COLUMN subtitle TEXT NOT NULL DEFAULT ''");
+}
+// A post can be in more than one tag. posts.tag stays as the post's first
+// (main) tag; post_tags lists all of them.
+db.exec(`
+CREATE TABLE IF NOT EXISTS post_tags (
+  post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  tag     TEXT NOT NULL,
+  PRIMARY KEY (post_id, tag)
+);
+CREATE INDEX IF NOT EXISTS post_tags_tag ON post_tags(tag, post_id DESC);
+INSERT OR IGNORE INTO post_tags (post_id, tag) SELECT id, tag FROM posts;
+`);
+
 module.exports = { db, DATA_DIR, UPLOAD_DIR };
