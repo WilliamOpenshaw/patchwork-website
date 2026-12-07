@@ -55,6 +55,30 @@ It opens `/admin`, which has:
 On posts and replies around the forum, admins also get a **Delete** button on
 everyone's posts, not just their own.
 
+## Super users
+
+A few trusted people are **super users**. A super user is an admin who can
+also decide who else is an admin. In the **Members** list, a super user sees a
+role menu next to each person, with three choices:
+
+- **member**: a regular account, with no admin tools.
+- **admin**: everything in this guide.
+- **super user**: everything an admin can do, plus changing other people's roles.
+
+Pick the new role, press **Save**, and confirm. The change works straight away.
+It also appears in the activity log, for example "@sam made @alex an admin".
+
+A few things to know:
+
+- **Nobody can change their own role.** Ask another super user. This means
+  there's always at least one super user left.
+- **Super users can remove each other,** so only make someone a super user
+  if you'd trust them with the whole admin team.
+- **Only a super user can suspend a super user** or make them a password
+  reset link. That stops anyone from taking over a super user's account.
+- If you're not sure about making someone an admin, talk it over with the
+  other super users first.
+
 ## Checking reports
 
 Members can press **Report** under any post or reply and say what's wrong.
@@ -191,7 +215,7 @@ log in form. Entries are kept for a year.
 - Read reports and mark them as handled
 - Delete anyone's posts and replies
 - Suspend and unsuspend members
-- Make password reset links for members
+- Make password reset links for members (but not for super users)
 - Look up usernames in the Members list
 - Edit the site's words and pictures, and undo edits
 - Read the activity log
@@ -204,7 +228,7 @@ log in form. Entries are kept for a year.
 - Edit other people's posts. You can only delete them.
 - Undo a deleted post or reply.
 - Delete someone's account. Suspend it instead, and ask the owner.
-- Make someone an admin, or remove an admin.
+- Make someone an admin, or remove an admin. Only [super users](#super-users) can.
 - Change the site's code, design or address.
 - Restart the site, run backups or restore old data.
 
@@ -213,7 +237,9 @@ log in form. Entries are kept for a year.
 The site runs on the owner's own computer. These jobs happen there, in
 Terminal, so only the owner does them:
 
-- **Making someone an admin or removing an admin:** `npm run make-admin`
+- **Making someone an admin or a super user from the computer:** `npm run make-admin`.
+  Add `--super` for a super user, or `--remove` to make them a regular member.
+  (Super users can also do this on the website.)
 - **Resetting a password when no admin can log in:** `npm run reset-password`
 - **Checking the site's health from the computer:** `npm run log`
 - **Backups:** these run automatically every night, and the owner can restore one.
@@ -318,8 +344,14 @@ logging in, but leaves their posts. You can undo a suspension, but not a deletio
 
 ### Can I make my friend an admin?
 
-No. Only the site owner can make admins. If you think someone would be a good
-admin, suggest them to the owner.
+Not unless you're a super user. If you think someone would be a good admin,
+suggest them to a super user or the owner. If you are a super user, see
+[Super users](#super-users).
+
+### How do I know if I'm a super user?
+
+Look at the **Members** list in Moderation. If you see a role menu and a
+**Save** button next to other people, you're a super user.
 
 ### Can I delete a member's account?
 

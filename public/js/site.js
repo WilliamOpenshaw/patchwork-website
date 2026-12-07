@@ -42,6 +42,10 @@
       if (s < 604800) return Math.floor(s / 86400) + ' d ago';
       return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     },
+    // Admins and super users both get the moderation tools.
+    isAdmin: function (user) {
+      return !!user && (user.role === 'admin' || user.role === 'super');
+    },
     me: null,
     ready: null,
   };
@@ -191,7 +195,7 @@
       );
       return;
     }
-    if (user.role === 'admin') area.append(el('a', { href: '/admin', text: 'Moderation' }));
+    if (pw.isAdmin(user)) area.append(el('a', { href: '/admin', text: 'Moderation' }));
     area.append(
       el('span', { class: 'nav-user', text: '@' + user.username }),
       el('button', {

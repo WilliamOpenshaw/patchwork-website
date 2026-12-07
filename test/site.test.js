@@ -486,6 +486,49 @@ test('`npm run reset-password` lists accounts and makes a reset link in Terminal
   assert.match(JSON.stringify((await get('/api/admin/activity', { cookie: admin })).json.events), /made in Terminal/);
 });
 
+test('super users can change roles on the website, admins cannot', async () => {
+  const bossCookie = await signup('testsuper');
+  // (Sign-ups are rate limited, so reuse the account from the reset link test.)
+  const login = await call('POST', '/api/login', { body: { username: 'forgetful', password: 'brand-new-pass-7' } });
+  const helperCookie = login.headers.get('set-cookie').split(';')[0];
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-admin.js'), 'testsuper', '--super'], { env: { ...process.env, DATA_DIR } });
+  const boss = await userId('testsuper');
+  const helper = await userId('forgetful');
+  const role = (cookie, id, r, opts = {}) => call('POST', `/api/admin/users/${id}/role`, { cookie, body: { role: r }, ...opts });
+
+  // Super users get the admin tools too.
+  assert.equal((await get('/api/me', { cookie: bossCookie })).json.user.role, 'super');
+  assert.equal((await get('/api/admin/users', { cookie: bossCookie })).status, 200);
+  assert.equal((await get('/admin/guide', { cookie: bossCookie })).status, 200);
+
+  // Only super users, only with the site header, only real roles, never their own.
+  assert.equal((await role(member, helper, 'admin')).status, 403);
+  assert.equal((await role(admin, helper, 'admin')).status, 403);
+  assert.equal((await role(bossCookie, helper, 'admin', { noHeader: true })).status, 403);
+  assert.equal((await role(bossCookie, helper, 'owner')).status, 400);
+  assert.equal((await role(bossCookie, boss, 'member')).status, 400);
+  assert.equal((await role(bossCookie, 999999, 'admin')).status, 404);
+
+  // Make an admin, then a super user, then a member again.
+  assert.equal((await role(bossCookie, helper, 'admin')).status, 200);
+  assert.equal((await get('/api/admin/users', { cookie: helperCookie })).status, 200);
+  assert.equal((await role(helperCookie, boss, 'member')).status, 403);
+  assert.equal((await role(bossCookie, helper, 'super')).status, 200);
+  assert.equal((await get('/api/me', { cookie: helperCookie })).json.user.role, 'super');
+  assert.equal((await role(bossCookie, helper, 'member')).status, 200);
+  assert.equal((await get('/api/admin/users', { cookie: helperCookie })).status, 403);
+
+  // Admins can't suspend a super user or make them a reset link (that would hand over their powers).
+  assert.equal((await call('POST', `/api/admin/users/${boss}/ban`, { cookie: admin, body: { banned: true } })).status, 403);
+  assert.equal((await call('POST', `/api/admin/users/${boss}/reset-link`, { cookie: admin })).status, 403);
+  assert.equal((await get('/api/me', { cookie: bossCookie })).json.user.username, 'testsuper');
+
+  const summaries = (await get('/api/admin/activity', { cookie: admin })).json.events.map((e) => e.summary).join('\n');
+  assert.match(summaries, /@testsuper was made a super user \(in Terminal\)/);
+  assert.match(summaries, /@testsuper made @forgetful an admin \(was a member\)/);
+  assert.match(summaries, /@testsuper made @forgetful a member \(was a super user\)/);
+});
+
 // ---- admin guide (docs/admin-guide.md) -----------------------------------------
 const guide = require('../server/guide');
 const GUIDE_MD = fs.readFileSync(guide.FILE, 'utf8');

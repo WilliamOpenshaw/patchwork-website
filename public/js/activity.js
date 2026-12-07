@@ -175,7 +175,7 @@
 
   async function load() {
     var user = await pw.ready;
-    if (!user || user.role !== 'admin') {
+    if (!pw.isAdmin(user)) {
       note.textContent = 'Only admins can see this page.';
       return;
     }

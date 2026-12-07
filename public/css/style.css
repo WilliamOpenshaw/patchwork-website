@@ -327,6 +327,8 @@ tr.banned td { color: #b3261e; }
 /* ---------- admin: password reset links ---------- */
 .member-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .member-actions .link-btn { white-space: nowrap; }
+.role-chooser { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.role-chooser select { width: auto; }
 .reset-result { margin-top: 1rem; }
 .reset-result h3 { margin-top: 0; overflow-wrap: anywhere; }
 .reset-copy { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0.75rem; }
