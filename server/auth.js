@@ -117,8 +117,19 @@ function requireUser(req, res, next) {
   next();
 }
 
+// Roles: 'member', 'admin' (moderation and content), and 'super' (super user:
+// everything an admin can do, plus making other accounts admins or super users).
+const ROLES = ['member', 'admin', 'super'];
+const isAdmin = (user) => !!user && (user.role === 'admin' || user.role === 'super');
+const isSuper = (user) => !!user && user.role === 'super';
+
 function requireAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'admin') return res.status(403).json({ error: 'Admins only.' });
+  if (!isAdmin(req.user)) return res.status(403).json({ error: 'Admins only.' });
+  next();
+}
+
+function requireSuper(req, res, next) {
+  if (!isSuper(req.user)) return res.status(403).json({ error: 'Super users only.' });
   next();
 }
 
@@ -140,4 +151,8 @@ module.exports = {
   loadUser,
   requireUser,
   requireAdmin,
+  requireSuper,
+  ROLES,
+  isAdmin,
+  isSuper,
 };

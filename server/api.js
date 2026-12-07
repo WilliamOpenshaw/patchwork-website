@@ -60,7 +60,7 @@ function withUpload(field, maxCount) {
     });
 }
 
-const canModify = (user, ownerId) => !!user && (user.role === 'admin' || user.id === ownerId);
+const canModify = (user, ownerId) => !!user && (auth.isAdmin(user) || user.id === ownerId);
 
 // ---- accounts ------------------------------------------------------------
 
@@ -362,8 +362,11 @@ router.post('/admin/users/:id/ban', auth.requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   if (id === req.user.id) return res.status(400).json({ error: "You can't suspend yourself." });
   const banned = req.body.banned ? 1 : 0;
-  const target = db.prepare('SELECT username FROM users WHERE id = ?').get(id);
+  const target = db.prepare('SELECT username, role FROM users WHERE id = ?').get(id);
   if (!target) return res.status(404).json({ error: 'Member not found.' });
+  if (auth.isSuper(target) && !auth.isSuper(req.user)) {
+    return res.status(403).json({ error: 'Only a super user can suspend a super user.' });
+  }
   db.prepare('UPDATE users SET banned = ? WHERE id = ?').run(banned, id);
   if (banned) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
   activity.record(
@@ -377,11 +380,33 @@ router.post('/admin/users/:id/ban', auth.requireAdmin, (req, res) => {
 
 // A one-time link the member uses to choose a new password (see auth.makeResetToken).
 router.post('/admin/users/:id/reset-link', auth.requireAdmin, limit('reset-link', 20, 60 * 60 * 1000), (req, res) => {
-  const target = db.prepare('SELECT id, username FROM users WHERE id = ?').get(Number(req.params.id));
+  const target = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(Number(req.params.id));
   if (!target) return res.status(404).json({ error: 'Member not found.' });
+  // Otherwise an admin could take over a super user's account and get their powers.
+  if (auth.isSuper(target) && !auth.isSuper(req.user)) {
+    return res.status(403).json({ error: 'Only a super user can make a reset link for a super user.' });
+  }
   const token = auth.makeResetToken(target.id, req.user.id);
   activity.record('admin', 'reset.link', `@${req.user.username} made a password reset link for @${target.username}.`, { user: req.user });
   res.json({ path: `/reset-password?token=${token}`, hours: auth.RESET_HOURS });
+});
+
+// Super users can make other accounts members, admins or super users.
+const ROLE_NAMES = { member: 'a member', admin: 'an admin', super: 'a super user' };
+router.post('/admin/users/:id/role', auth.requireSuper, limit('role', 30, 60 * 60 * 1000), (req, res) => {
+  const id = Number(req.params.id);
+  const role = req.body.role;
+  if (!auth.ROLES.includes(role)) return res.status(400).json({ error: 'Choose member, admin or super user.' });
+  if (id === req.user.id) return res.status(400).json({ error: "You can't change your own role. Ask another super user." });
+  const target = db.prepare('SELECT username, role FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'Member not found.' });
+  if (target.role !== role) {
+    db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+    activity.record('admin', 'role.change', `@${req.user.username} made @${target.username} ${ROLE_NAMES[role]} (was ${ROLE_NAMES[target.role] || target.role}).`, {
+      user: req.user,
+    });
+  }
+  res.json({ ok: true, role });
 });
 
 // ---- site content editor (admins) ------------------------------------------

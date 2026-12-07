@@ -19,7 +19,7 @@ if (!username) {
   }
   console.log(`\nAccounts (${users.length}):`);
   for (const u of users) {
-    const notes = [u.role === 'admin' ? 'admin' : '', u.banned ? 'suspended' : ''].filter(Boolean).join(', ');
+    const notes = [u.role === 'admin' ? 'admin' : u.role === 'super' ? 'super user' : '', u.banned ? 'suspended' : ''].filter(Boolean).join(', ');
     console.log(`  ${u.username.padEnd(26)} joined ${u.created_at.slice(0, 10)}${notes ? `  (${notes})` : ''}`);
   }
   console.log('\nTo make a reset link for one of them:  npm run reset-password -- <username>\n');

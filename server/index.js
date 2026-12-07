@@ -218,7 +218,7 @@ app.get('/admin', (_req, res) => render(res, 'admin', { title: 'Moderation', scr
 // The admin guide (docs/admin-guide.md). Rendered on the server, so it's
 // checked here rather than by a page script.
 app.get('/admin/guide', (req, res) => {
-  if (req.user?.role !== 'admin') {
+  if (!auth.isAdmin(req.user)) {
     return render(res, 'admin-guide', {
       title: 'Admin guide',
       status: 403,

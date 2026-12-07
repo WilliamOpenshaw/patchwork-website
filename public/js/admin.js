@@ -1,16 +1,20 @@
 // Moderation page (admins only).
 (function () {
   var el = pw.el;
+  var ROLE_LABELS = { member: 'member', admin: 'admin', super: 'super user' };
   var note = document.getElementById('admin-note');
   var body = document.getElementById('admin-body');
 
   async function load() {
     var user = await pw.ready;
-    if (!user || user.role !== 'admin') {
+    if (!pw.isAdmin(user)) {
       note.textContent = 'Only admins can see this page.';
       return;
     }
-    note.textContent = 'Review reported content and manage members.';
+    var isSuper = user.role === 'super';
+    note.textContent = isSuper
+      ? 'Review reported content and manage members. As a super user, you can also change who is an admin.'
+      : 'Review reported content and manage members.';
     body.hidden = false;
 
     var r = await pw.api('/api/admin/reports');
@@ -50,7 +54,11 @@
       u.users.map(function (m) {
         return el('tr', { class: m.banned ? 'banned' : '' }, [
           el('td', { text: '@' + m.username }),
-          el('td', { text: m.role + (m.banned ? ' (suspended)' : '') }),
+          el('td', {}, [
+            isSuper && m.id !== user.id
+              ? roleChooser(m)
+              : (ROLE_LABELS[m.role] || m.role) + (m.banned ? ' (suspended)' : ''),
+          ]),
           el('td', { text: pw.when(m.created_at) }),
           el('td', { text: String(m.posts) }),
           el('td', { text: String(m.comments) }),
@@ -59,12 +67,13 @@
               type: 'button',
               class: 'link-btn',
               text: 'Reset link',
+              hidden: m.role === 'super' && !isSuper ? 'hidden' : null,
               'aria-label': 'Make a password reset link for @' + m.username,
               onclick: function () {
                 makeResetLink(m);
               },
             }),
-            m.id === user.id
+            m.id === user.id || (m.role === 'super' && !isSuper)
               ? ''
               : el('button', {
                   type: 'button',
@@ -81,6 +90,49 @@
       })
     );
   }
+  // Super users: a role menu and a Save button for each member.
+  function roleChooser(m) {
+    var id = 'role-' + m.id;
+    var select = el(
+      'select',
+      { id: id },
+      ['member', 'admin', 'super'].map(function (r) {
+        return el('option', { value: r, text: ROLE_LABELS[r], selected: r === m.role ? 'selected' : null });
+      })
+    );
+    var save = el('button', {
+      type: 'button',
+      class: 'link-btn',
+      text: 'Save',
+      'aria-label': 'Save role for @' + m.username,
+      onclick: async function () {
+        var role = select.value;
+        if (role === m.role) return;
+        var warn =
+          role === 'super'
+            ? '\n\nSuper users can do everything an admin can, and can also make or remove admins and super users, including you.'
+            : '';
+        if (!confirm('Make @' + m.username + ' ' + (role === 'admin' ? 'an admin' : role === 'super' ? 'a super user' : 'a regular member') + '?' + warn)) {
+          select.value = m.role;
+          return;
+        }
+        try {
+          await pw.api('/api/admin/users/' + m.id + '/role', { method: 'POST', body: { role: role } });
+          load();
+        } catch (ex) {
+          alert(ex.message);
+          select.value = m.role;
+        }
+      },
+    });
+    return el('span', { class: 'role-chooser' }, [
+      el('label', { for: id, class: 'visually-hidden', text: 'Role for @' + m.username }),
+      select,
+      save,
+      m.banned ? el('span', { text: ' (suspended)' }) : null,
+    ]);
+  }
+
   // Password reset links for members who are locked out.
   var resetBox = document.getElementById('reset-result');
   var resetUrl = document.getElementById('reset-url');
