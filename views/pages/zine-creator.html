@@ -1,0 +1,116 @@
+<link rel="stylesheet" href="/fonts/lexend/latin-400.css">
+<link rel="stylesheet" href="/fonts/lexend/latin-700.css">
+<link rel="stylesheet" href="/fonts/atkinson-hyperlegible-next/latin-400.css">
+<link rel="stylesheet" href="/fonts/atkinson-hyperlegible-next/latin-700.css">
+<link rel="stylesheet" href="/fonts/opendyslexic/latin-400.css">
+<link rel="stylesheet" href="/fonts/opendyslexic/latin-700.css">
+<section class="page zine-app" id="zine-app" data-draft="{{draftId}}">
+  <p class="composer-guest card" id="zine-guest" hidden>Please <a href="/login" data-next>log in</a> or <a href="/signup" data-next>sign up</a> to use the Zine Creator.</p>
+
+  <!-- Drafts list -->
+  <div id="zine-list" hidden>
+    <div class="zine-list-head">
+      <div>
+        <h1>{{c:zinecreator.title}}</h1>
+        <p class="lead">{{c:zinecreator.intro}}</p>
+      </div>
+      <button class="btn-primary" id="zine-new" type="button">+ Create new zine</button>
+    </div>
+    <p class="form-error" role="alert" id="zine-list-error"></p>
+    <h2>Your drafts</h2>
+    <ul class="zine-drafts" id="zine-drafts" aria-live="polite"></ul>
+    <p class="empty-note" id="zine-no-drafts" hidden>No drafts yet. Create your first one!</p>
+    <p class="muted small">Drafts are only seen by you. They're saved as you work. When a zine is ready, open it and press <strong>Post to Patchwork</strong>.</p>
+  </div>
+
+  <!-- Editor -->
+  <div id="zine-editor" hidden>
+    <div class="zine-topbar">
+      <a href="/zine-creator" class="zine-back">← Back to drafts</a>
+      <div class="zine-title-field">
+        <label for="zine-title">Zine title</label>
+        <input id="zine-title" maxlength="100" autocomplete="off">
+      </div>
+      <p class="zine-status muted small" id="zine-status" role="status" aria-live="polite"></p>
+      <div class="zine-actions">
+        <button type="button" class="btn-secondary" id="zine-undo" aria-keyshortcuts="Control+Z Meta+Z">Undo</button>
+        <button type="button" class="btn-secondary" id="zine-redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">Redo</button>
+        <button type="button" class="btn-secondary" id="zine-download">Download page</button>
+        <button type="button" class="btn-primary" id="zine-publish">Post to Patchwork</button>
+      </div>
+    </div>
+
+    <div class="zine-workspace">
+      <div class="zine-tools card" id="zine-tools" role="region" aria-label="Add to the page">
+        <h2 class="zine-panel-title">Add to the page</h2>
+        <details open>
+          <summary>Text</summary>
+          <div class="zine-tool-buttons">
+            <button type="button" data-add="heading">Heading</button>
+            <button type="button" data-add="paragraph">Paragraph</button>
+            <button type="button" data-add="caption">Caption</button>
+          </div>
+        </details>
+        <details>
+          <summary>Shapes</summary>
+          <div class="zine-tool-buttons" id="zine-shapes"></div>
+        </details>
+        <details>
+          <summary>Arrows</summary>
+          <div class="zine-tool-buttons" id="zine-arrows"></div>
+        </details>
+        <details>
+          <summary>Speech bubbles</summary>
+          <div class="zine-tool-buttons" id="zine-bubbles"></div>
+        </details>
+        <div id="zine-library"></div>
+        <details>
+          <summary>Your pictures</summary>
+          <label for="zine-upload">Upload a picture <span class="muted">(JPG, PNG, GIF or WebP)</span></label>
+          <input id="zine-upload" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+          <p class="form-error" role="alert" id="zine-upload-error"></p>
+        </details>
+      </div>
+
+      <div class="zine-center">
+        <div class="zine-stage-wrap" id="zine-stage-wrap">
+          <div class="zine-canvas" id="zine-canvas" role="group" aria-label="Page"></div>
+        </div>
+        <p class="muted small zine-help">Click something to choose it, then drag it to move it, or use the corner handle to resize it. With the keyboard: Tab to choose, arrow keys to move (hold Shift for bigger steps), Delete to remove.</p>
+        <div class="zine-pages" role="region" aria-label="Pages">
+          <ol class="zine-page-list" id="zine-page-list"></ol>
+          <div class="zine-page-actions">
+            <button type="button" class="btn-secondary" id="zine-add-page">+ Add page</button>
+            <button type="button" class="btn-secondary" id="zine-page-left">Move page earlier</button>
+            <button type="button" class="btn-secondary" id="zine-page-right">Move page later</button>
+            <button type="button" class="link-btn danger" id="zine-delete-page">Delete this page</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="zine-props card" id="zine-props" role="region" aria-label="Selected item"></div>
+    </div>
+  </div>
+
+  <dialog class="zine-dialog card" id="zine-publish-dialog" aria-labelledby="zine-publish-heading">
+    <form id="zine-publish-form" method="dialog">
+      <h2 id="zine-publish-heading">Post your zine</h2>
+      <p class="muted small" id="zine-publish-pages"></p>
+      <label for="zine-post-title">Title</label>
+      <input id="zine-post-title" name="title" maxlength="150" required>
+      <label for="zine-post-subtitle">Subtitle <span class="muted">(optional)</span></label>
+      <input id="zine-post-subtitle" name="subtitle" maxlength="200">
+      <label for="zine-post-body">Words to go with it</label>
+      <textarea id="zine-post-body" name="body" rows="7" maxlength="10000" aria-describedby="zine-post-body-tip"></textarea>
+      <p class="muted small" id="zine-post-body-tip">We've filled this in with the words from your zine, so people using screen readers can enjoy it too. Change it however you like.</p>
+      <fieldset class="tag-choices">
+        <legend>Tags <span class="muted">(pick 1 to 3)</span></legend>{{tagChoices}}
+      </fieldset>
+      <p class="form-error" role="alert" id="zine-publish-error"></p>
+      <div class="zine-dialog-actions">
+        <button type="button" class="btn-secondary" id="zine-publish-cancel">Cancel</button>
+        <button type="submit" class="btn-primary" id="zine-publish-go">Post</button>
+      </div>
+    </form>
+  </dialog>
+</section>

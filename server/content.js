@@ -327,7 +327,8 @@ add('How To Make A Zine', '/how-to-make-a-zine', 'zine.cards', 'Ways to make a z
   '- For ideas: look up tutorials on YouTube and browse Pinterest for inspiration.',
   '',
   '# Create a zine digitally',
-  '- You can use tools like Canva, Adobe Express, Procreate, or Pixlr.',
+  '- We have a [Zine Creator](/zine-creator) on the site, under My Patches. Add words, shapes, stickers and washi tape, then post it straight to Patchwork.',
+  '- You can also use tools like Canva, Adobe Express, Procreate, or Pixlr.',
   '- You can also use Pinterest for inspiration and elements.',
   '- Save your zine as a picture, then post it on Patchwork in the tag that fits best.',
   '',
@@ -343,6 +344,9 @@ add('Patch Gallery', '/patch-gallery', 'gallery.intro', 'Intro text', 'longtext'
 add('Share a patch', '/share', 'share.title', 'Heading', 'text', 'Share your patch!');
 add('Share a patch', '/share', 'share.intro', 'Intro text', 'longtext',
   'Add pictures and words, pick up to 3 tags that fit, and post it on Patchwork.');
+add('Zine Creator', '/zine-creator', 'zinecreator.title', 'Heading', 'text', 'Zine Creator');
+add('Zine Creator', '/zine-creator', 'zinecreator.intro', 'Intro text', 'longtext',
+  'Make a digital zine with a playful scrapbook feel: add words, shapes, stickers, washi tape and your own pictures, then post it on Patchwork.');
 add('My patches', '/my-patches', 'mine.title', 'Heading', 'text', 'My Patches');
 add('My patches', '/my-patches', 'mine.intro', 'Intro text', 'longtext', 'Everything you have shared on Patchwork.');
 

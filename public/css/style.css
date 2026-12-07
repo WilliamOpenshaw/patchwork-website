@@ -326,7 +326,8 @@ textarea { resize: vertical; }
 .gallery.count-2, .gallery.count-4 { grid-template-columns: 1fr 1fr; }
 .gallery.count-3 { grid-template-columns: 1fr 1fr 1fr; }
 .gallery img { width: 100%; border-radius: 10px; max-height: 640px; object-fit: contain; background: #f4efe4; }
-.gallery.count-2 img, .gallery.count-3 img, .gallery.count-4 img { aspect-ratio: 1; object-fit: cover; }
+/* Show the whole picture (artwork and zine pages shouldn't be cut off). */
+.gallery.count-2 img, .gallery.count-3 img, .gallery.count-4 img { aspect-ratio: 4 / 5; object-fit: contain; }
 .comment .gallery { max-width: 420px; }
 .replies-title { margin: 2rem 0 1rem; font-size: 1.35rem; }
 .comments { display: grid; gap: 0.75rem; margin-bottom: 1.5rem; }
@@ -449,3 +450,71 @@ tr.low-uptime td:nth-child(2), tr.warn-row td { color: #b3261e; font-weight: var
   .editor-layout { grid-template-columns: 1fr; }
   .editor-nav { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; }
 }
+
+/* ---- Zine Creator ---------------------------------------------------------- */
+.zine-app.page { max-width: 1400px; }
+.zine-list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.zine-list-head > div { flex: 1 1 20rem; }
+.zine-drafts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.zine-draft h3 { margin-bottom: 0.25rem; overflow-wrap: anywhere; }
+.zine-draft .item-actions { margin-top: 0.75rem; }
+.zine-draft .btn-secondary { text-decoration: none; padding: 0.4rem 1rem; }
+
+.zine-topbar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.zine-back { align-self: center; }
+.zine-title-field { flex: 1 1 14rem; }
+.zine-title-field label { margin-top: 0; }
+.zine-status { flex: 1 1 10rem; margin: 0; align-self: center; }
+.zine-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.zine-actions button { padding: 0.55rem 1rem; }
+
+/* Three columns when there's room; they wrap onto their own rows with bigger
+   text (sizes are in rem, so they grow with the Text Size setting). */
+.zine-workspace { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.zine-tools { flex: 1 1 14rem; max-width: 100%; }
+.zine-center { flex: 999 1 30rem; max-width: 100%; }
+.zine-props { flex: 1 1 15rem; max-width: 100%; }
+.zine-panel-title { font-size: 1.1rem; margin-bottom: 0.5rem; }
+.zine-tools, .zine-props { padding: 1rem; }
+.zine-tools details { border-top: 1px solid var(--line); padding: 0.5rem 0; }
+.zine-tools summary { display: list-item; cursor: pointer; font-weight: 700; padding: 0.25rem 0; background: none; color: var(--ink); border-radius: 0; }
+.zine-tools details[open] summary { margin-bottom: 0; }
+.zine-tools details[open] summary::after { content: none; }
+.zine-tool-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.zine-tool-buttons button { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.9rem; color: var(--ink); }
+.zine-tool-buttons button:hover, .zine-pic-btn:hover { border-color: var(--coral); }
+.zine-pic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: 0.4rem; margin-top: 0.4rem; }
+.zine-pic-btn { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem; cursor: pointer; aspect-ratio: 1; }
+.zine-pic-btn img { width: 100%; height: 100%; object-fit: contain; }
+
+.zine-stage-wrap { position: relative; width: 100%; max-width: 800px; margin: 0 auto; overflow: hidden; border-radius: 6px; box-shadow: var(--shadow); }
+.zine-canvas { position: absolute; top: 0; left: 0; width: 800px; height: 1000px; transform-origin: 0 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.zine-canvas:focus { outline: none; }
+.zine-el { position: absolute; cursor: move; }
+.zine-el:focus { outline: none; }
+.zine-el.selected { outline: 3px dashed var(--coral); outline-offset: 2px; }
+.zine-el:focus-visible { outline: 4px solid var(--coral); outline-offset: 2px; }
+.zine-el img, .zine-el svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.zine-el svg { overflow: visible; }
+.zine-text { position: absolute; overflow: visible; pointer-events: none; white-space: pre; }
+.zine-handle { position: absolute; right: -14px; bottom: -14px; width: 24px; height: 24px; border-radius: 50%; background: var(--coral); border: 3px solid #fff; box-shadow: var(--shadow); cursor: nwse-resize; }
+.zine-help { max-width: 800px; margin: 0.75rem auto; }
+.zine-pages { max-width: 800px; margin: 0 auto; }
+.zine-page-list { list-style: none; padding: 0; margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.zine-page-btn { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.8rem; cursor: pointer; font: inherit; color: var(--ink); }
+.zine-page-btn.current { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+.zine-page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.zine-page-actions .btn-secondary { padding: 0.45rem 0.9rem; }
+
+.zine-props .zine-field label { margin-top: 0.6rem; }
+.zine-props select, .zine-props input[type='number'] { width: 100%; padding: 0.5rem; border: 1px solid #d8ceb6; border-radius: 8px; background: #fff; font: inherit; }
+.zine-props input[type='color'] { width: 100%; height: 2.5rem; border: 1px solid #d8ceb6; border-radius: 8px; background: #fff; padding: 0.15rem; }
+.zine-props input[type='range'] { width: 100%; }
+.zine-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 0 0.75rem; }
+.zine-checks { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.zine-prop-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+.zine-prop-buttons .btn-secondary { padding: 0.4rem 0.8rem; }
+
+.zine-dialog { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 0; padding: 1.5rem; }
+.zine-dialog::backdrop { background: rgba(44, 42, 38, 0.45); }
+.zine-dialog-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }

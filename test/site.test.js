@@ -281,6 +281,83 @@ test('posts can have an audio recording or a PDF', async () => {
   assert.equal((await get(read.files[0].url)).status, 404);
 });
 
+test('Zine Creator drafts are private, checked, and tidied up', async () => {
+  for (const url of ['/zine-creator', '/zine-creator/1']) assert.equal((await get(url)).status, 200, url);
+  const old = await get('/zine-cuilder');
+  assert.equal(old.status, 301);
+  assert.equal(old.headers.get('location'), '/zine-creator');
+  assert.equal((await get('/api/zines')).status, 401, 'needs a log in');
+
+  // The sticker library: every picture is really there.
+  const lib = (await get('/api/zines/library', { cookie: member })).json;
+  const srcs = lib.groups.flatMap((g) => g.items.map((i) => i.src));
+  assert.equal(srcs.length, 48);
+  for (const src of srcs) assert.equal((await get(src)).status, 200, src);
+
+  const made = await call('POST', '/api/zines', { cookie: member, body: { title: 'My first zine' } });
+  assert.equal(made.status, 200, made.text);
+  const url = `/api/zines/${made.json.id}`;
+  assert.equal((await get(url, { cookie: member })).json.data.pages.length, 1, 'starts with one empty page');
+
+  // A picture uploaded into this draft can be used in it.
+  const up = await call('POST', `${url}/images`, { cookie: member, form: imageForm('image') });
+  assert.equal(up.status, 200, up.text);
+
+  const data = {
+    pages: [
+      {
+        background: 'red; background-image: url(x)',
+        elements: [
+          { id: 't1', type: 'text', text: '<script>alert(1)</script>', size: 99999, font: 'Comic Sans', x: 'NaN', textColor: 'blue' },
+          { id: 's1', type: 'shape', kind: 'heart', color: '#ABCDEF', w: 120, h: 120 },
+          { id: 'i1', type: 'image', src: srcs[0], alt: 'A flower' },
+          { id: 'i2', type: 'image', src: up.json.url },
+          { id: 'bad1', type: 'image', src: 'javascript:alert(1)' },
+          { id: 'bad2', type: 'image', src: 'https://evil.example/x.png' },
+          { id: 'bad3', type: 'iframe', src: '/' },
+        ],
+      },
+    ],
+  };
+  const saved = await call('PUT', url, { cookie: member, body: { title: 'Renamed', data } });
+  assert.equal(saved.status, 200, saved.text);
+  const back = (await get(url, { cookie: member })).json;
+  assert.equal(back.title, 'Renamed');
+  const [page] = back.data.pages;
+  assert.equal(page.background, '#fff9f5', 'only plain colours');
+  assert.deepEqual(page.elements.map((e) => e.id), ['t1', 's1', 'i1', 'i2'], 'unknown things and outside pictures are dropped');
+  const t = page.elements[0];
+  assert.equal(t.text, '<script>alert(1)</script>', 'kept as plain text; the editor shows it with textContent');
+  assert.equal(t.size, 200);
+  assert.equal(t.font, 'dm-sans');
+  assert.equal(t.x, 100);
+  assert.equal(t.textColor, '#2d502a');
+  assert.equal(page.elements[1].color, '#abcdef');
+
+  // Too many pages.
+  const big = { pages: Array.from({ length: 13 }, () => ({ elements: [] })) };
+  assert.equal((await call('PUT', url, { cookie: member, body: { title: 'x', data: big } })).status, 400);
+
+  // Someone else can't see, change, use or delete it, or use its pictures.
+  assert.equal((await get(url, { cookie: admin })).status, 404);
+  assert.equal((await call('PUT', url, { cookie: admin, body: { title: 'x', data } })).status, 404);
+  assert.equal((await call('DELETE', url, { cookie: admin })).status, 404);
+  assert.equal((await call('POST', `${url}/images`, { cookie: admin, form: imageForm('image') })).status, 404);
+  const theirs = await call('POST', '/api/zines', { cookie: admin, body: { title: 'Admin zine' } });
+  await call('PUT', `/api/zines/${theirs.json.id}`, { cookie: admin, body: { title: 'x', data: { pages: [{ elements: [{ type: 'image', src: up.json.url }] }] } } });
+  assert.equal((await get(`/api/zines/${theirs.json.id}`, { cookie: admin })).json.data.pages[0].elements.length, 0, "another draft's upload is refused");
+  assert.deepEqual((await get('/api/zines', { cookie: admin })).json.drafts.map((d) => d.title), ['x']);
+
+  // Saving needs the site header, like every change.
+  assert.equal((await call('PUT', url, { cookie: member, body: { title: 'x', data }, noHeader: true })).status, 403);
+
+  // Deleting the draft deletes its uploaded pictures.
+  assert.equal((await call('DELETE', url, { cookie: member })).status, 200);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal((await get(up.json.url)).status, 404);
+  assert.equal((await get(url, { cookie: member })).status, 404);
+});
+
 // ---- admin -----------------------------------------------------------------
 test('only admins can use moderation and the content editor', async () => {
   assert.equal((await get('/api/admin/users', { cookie: member })).status, 403);

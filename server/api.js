@@ -30,7 +30,7 @@ function limit(name, max, windowMs) {
     const list = (hits.get(key) || []).filter((t) => now - t < windowMs);
     if (list.length >= max) {
       // HTML form fallback (not under /api): let the page show the message.
-      if (req.baseUrl !== '/api') {
+      if (!req.baseUrl.startsWith('/api')) {
         req.rateLimited = true;
         return next();
       }
@@ -390,6 +390,10 @@ router.delete('/comments/:id', auth.requireUser, (req, res) => {
   deleteImage(c.image);
   res.json({ ok: true });
 });
+
+// ---- Zine Creator drafts (server/zines.js) ----------------------------------
+
+router.use('/zines', require('./zines')({ limit, withUpload, clean }));
 
 // ---- reports & moderation -------------------------------------------------
 

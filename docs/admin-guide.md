@@ -171,7 +171,7 @@ Good to know:
 **Moderation → ✏️ Edit site content** lets you change the text and pictures on
 the home page, tags, Our Team, Patchy's Story, the glossary, the conditions
 page, the Community Guidelines, How To Make A Zine, the Patch Gallery, Share a
-patch and My patches pages, the log in page, the
+patch, My patches and Zine Creator pages, the log in page, the
 Instagram link, and the announcement bar at the top of every page.
 
 - Each box saves on its own, and the change appears on the site **straight away**.
@@ -349,13 +349,27 @@ post can appear in several tags. It's still one post with one set of replies.
 If it needs deleting, deleting it once removes it everywhere. The activity log
 lists all of its tags, for example "posted … in Writing and Audio".
 
+### What is the Zine Creator? Can I see members' drafts?
+
+The **Zine Creator** (`/zine-creator`, under **My Patches** in the menu) lets
+members make a digital zine on the site with words, shapes, stickers, washi
+tape and their own pictures. Drafts are private: **only the person who made a
+draft can see it**, and admins can't. When they press **Post to Patchwork**,
+each page becomes a picture (up to 4 pages) in an ordinary post, which you
+moderate like any other post. The post's text is filled in with the zine's
+words, so people using screen readers can follow it too.
+
+The stickers, frames, washi tape and buttons are the team's own art from the
+old site. Members' uploaded pictures go through the same checks as pictures
+on posts.
+
 ### Where are the Patch Gallery, Share a patch and My patches pages?
 
-They're in the menu: **Patch Gallery** (`/patch-gallery`) shows every post, and
-**My Patches** has **Share a patch** (`/share`) and **My patches** (`/my-patches`),
-which shows the posts of whoever is logged in. The old Softr addresses for
-these pages still work. You can change their headings and intro text in
-**Edit site content**.
+They're in the menu. **Patch Gallery** (`/patch-gallery`) shows every post.
+**My Patches** has **Share a patch** (`/share`), **My patches** (`/my-patches`),
+which shows the posts of whoever is logged in, and **Zine Creator**
+(`/zine-creator`). The old Softr addresses for these pages still work. You can
+change their headings and intro text in **Edit site content**.
 
 ### Where are the Community Guidelines? Can I change them?
 

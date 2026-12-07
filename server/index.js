@@ -193,6 +193,17 @@ app.get('/share', (_req, res) =>
   render(res, 'share', { title: content.raw('share.title'), active: 'patches', vars: { composer: composer({ heading: 'Your patch' }) }, scripts: ['forum'] })
 );
 app.get('/my-patches', (_req, res) => render(res, 'my-patches', { title: content.raw('mine.title'), active: 'patches', scripts: ['forum'] }));
+// Zine Creator: the drafts list, and one draft open in the editor.
+const zineCreator = (draftId) => (_req, res) =>
+  render(res, 'zine-creator', {
+    title: content.raw('zinecreator.title'),
+    active: 'patches',
+    vars: { draftId, tagChoices: tagChoices(null) },
+    scripts: ['zine'],
+  });
+app.get('/zine-creator', zineCreator(''));
+app.get('/zine-creator/:id', (req, res, next) => (/^\d{1,9}$/.test(req.params.id) ? zineCreator(req.params.id)(req, res) : next()));
+app.get('/zine-cuilder', (_req, res) => res.redirect(301, '/zine-creator')); // old Softr address
 // Old Softr addresses for these pages.
 app.get('/creatingzine', (_req, res) => res.redirect(301, '/share'));
 app.get('/your-projects', (_req, res) => res.redirect(301, '/my-patches'));
