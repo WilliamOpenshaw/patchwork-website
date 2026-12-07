@@ -26,7 +26,7 @@ to know to change the code safely.
 | JSON API (forum, accounts, moderation, content editor) | `server/api.js` |
 | Passwords, sessions, reset links, `requireUser` / `requireAdmin` | `server/auth.js`, `/reset-password`, `npm run reset-password` |
 | Activity log for admins (events, uptime, visit counts) | `server/activity.js`, `/admin/activity`, `npm run log` |
-| Admin guide for the (high school) admin team, also shown at `/admin/guide` | `docs/admin-guide.md`, `server/guide.js` |
+| Admin guide for the admin team, also shown at `/admin/guide` | `docs/admin-guide.md`, `server/guide.js` |
 | Database tables | `server/db.js` (data lives in `DATA_DIR`, default `./data`) |
 | Upload checks | `server/uploads.js` |
 | Admin-editable text and pictures (field list + original wording) | `server/content.js`, `server/content-conditions.js` |
@@ -64,9 +64,9 @@ to know to change the code safely.
 10. Don't commit, push, or open pull requests unless the person you're working
     with asks you to.
 11. **Keep the admin guide up to date.** `docs/admin-guide.md` is what the
-    admins (high school students) read, on GitHub and at `/admin/guide`. When a
-    change adds, removes or changes something admins see or do, update the
-    guide in the same pull request, in the same plain, friendly style. Add a
+    admins read, on GitHub and at `/admin/guide`. When a change adds, removes
+    or changes something admins see or do, update the guide in the same pull
+    request, in the same plain, friendly style. Add a
     FAQ entry if admins are likely to ask about it. The tests check that the
     guide's addresses, `npm run` commands and section links still exist.
 

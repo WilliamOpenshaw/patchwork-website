@@ -37,7 +37,7 @@ always better than guessing.
 4. **Your actions are recorded.** Deleting, suspending, editing site content
    and making reset links all show in the activity log with your username.
    That protects you as well as the members.
-5. **If someone might be in danger, tell a trusted adult or the site owner
+5. **If someone might be in danger, tell the site owner or someone you trust
    straight away.** See [When to get help right away](#when-to-get-help-right-away).
 
 ## Where your admin tools are
@@ -226,8 +226,7 @@ project. It explains how to suggest changes safely.
 ## When to get help right away
 
 Some things are too big for any admin to handle alone. **Stop and tell the
-site owner or a trusted adult (a parent, teacher or school counsellor) straight
-away** if you see:
+site owner or someone you trust straight away** if you see:
 
 - Someone saying they might hurt themselves or someone else
 - Someone who seems to be in danger, or being hurt or threatened
@@ -238,7 +237,7 @@ away** if you see:
 What to do:
 
 1. **If someone is in immediate danger, contact your local emergency number.**
-2. Tell the site owner or a trusted adult. Say which post it is and when you saw it.
+2. Tell the site owner or someone you trust. Say which post it is and when you saw it.
 3. Only delete it if leaving it up would hurt people, and describe it to the
    owner before you do.
 4. **Look after yourself.** It's OK to find this upsetting. Talk to someone
