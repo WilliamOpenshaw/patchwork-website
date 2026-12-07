@@ -297,6 +297,13 @@ textarea { resize: vertical; }
 .subtitle { color: var(--ink-soft); font-size: 1.05rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 .post-full .subtitle { font-size: 1.2rem; }
 
+/* Audio recordings and PDFs on posts */
+.post-files { display: grid; gap: 0.75rem; margin: 1rem 0; }
+.post-audio { margin: 0; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); display: grid; gap: 0.5rem; }
+.post-audio figcaption { font-weight: 600; overflow-wrap: anywhere; }
+.post-audio audio { width: 100%; }
+.post-pdf { margin: 0; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); overflow-wrap: anywhere; }
+
 .post-list { display: grid; gap: 1rem; }
 .post-card { display: flex; gap: 1.25rem; padding: 1.25rem; }
 .post-thumb img { width: 150px; height: 150px; object-fit: cover; border-radius: 10px; }

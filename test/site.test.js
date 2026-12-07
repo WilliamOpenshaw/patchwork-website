@@ -232,6 +232,55 @@ test('files that are not real pictures are rejected', async () => {
   assert.equal(res.status, 400);
 });
 
+test('posts can have an audio recording or a PDF', async () => {
+  // Just the first bytes of each kind of file: enough for the content check.
+  const MP3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(200, 1)]);
+  const PDF = Buffer.from('%PDF-1.7\n% test document\n');
+  const send = (name, bytes, extra = {}) => {
+    const f = new FormData();
+    f.append('title', extra.title || 'Recording');
+    f.append('tags', 'audio');
+    f.append('file', new Blob([bytes]), name);
+    if (extra.image) f.append('images', new Blob([PNG], { type: 'image/png' }), 'cover.png');
+    return call('POST', '/api/posts', { cookie: extra.cookie || member, form: f });
+  };
+  // Members can post 10 times every 10 minutes, so most of these use the admin account.
+
+  const song = await send('My song\t <b>.mp3', MP3, { image: true });
+  assert.equal(song.status, 200, song.text);
+  const read = (await get(`/api/posts/${song.json.id}`)).json.post;
+  assert.equal(read.files.length, 1);
+  assert.equal(read.files[0].kind, 'audio');
+  assert.equal(read.files[0].label, 'My song <b>.mp3', 'control characters removed; the page shows it with textContent');
+  assert.match(read.files[0].url, /^\/uploads\/[a-f0-9]{32}\.mp3$/);
+  assert.equal(read.images.length, 1, 'pictures and a file together');
+  const served = await get(read.files[0].url);
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get('content-type'), 'audio/mpeg');
+  assert.ok((await get('/api/tags/audio/posts')).json.posts.find((p) => p.id === song.json.id).files.length, 'lists show files too');
+
+  const doc = await send('Zine.pdf', PDF, { title: 'My zine', cookie: admin });
+  assert.equal(doc.status, 200, doc.text);
+  const pdf = (await get(`/api/posts/${doc.json.id}`)).json.post.files[0];
+  assert.equal(pdf.kind, 'pdf');
+  assert.equal((await get(pdf.url)).headers.get('content-type'), 'application/pdf');
+
+  // Only real audio and PDFs, and only one file.
+  assert.equal((await send('song.mp3', Buffer.from('<html><script>alert(1)</script></html>'), { cookie: admin })).status, 400, 'a web page named .mp3');
+  assert.equal((await send('cover.png', PNG, { cookie: admin })).status, 400, 'pictures go in the images box');
+  const two = new FormData();
+  two.append('title', 'Two files');
+  two.append('tags', 'audio');
+  two.append('file', new Blob([MP3]), 'a.mp3');
+  two.append('file', new Blob([PDF]), 'b.pdf');
+  assert.equal((await call('POST', '/api/posts', { cookie: admin, form: two })).status, 400, 'only one file');
+
+  // Deleting the post deletes its file.
+  assert.equal((await call('DELETE', `/api/posts/${song.json.id}`, { cookie: member })).status, 200);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal((await get(read.files[0].url)).status, 404);
+});
+
 // ---- admin -----------------------------------------------------------------
 test('only admins can use moderation and the content editor', async () => {
   assert.equal((await get('/api/admin/users', { cookie: member })).status, 403);
