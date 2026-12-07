@@ -1,0 +1,49 @@
+<section class="page page-narrow activity" id="activity">
+  <p class="crumbs"><a href="/admin">← Moderation</a></p>
+  <h1>Activity log</h1>
+  <p class="muted" id="activity-note">Loading…</p>
+
+  <div id="activity-body" hidden>
+    <h2>Right now</h2>
+    <dl class="status-grid" id="status"></dl>
+
+    <h2>Activity</h2>
+    <form class="activity-filters" id="activity-filters">
+      <label for="activity-category">Show</label>
+      <select id="activity-category">
+        <option value="">Everything</option>
+        <option value="site">Site starts, stops and errors</option>
+        <option value="account">Sign-ups and logins</option>
+        <option value="forum">Posts and replies</option>
+        <option value="moderation">Reports and moderation</option>
+        <option value="admin">Admin changes</option>
+        <option value="backup">Backups</option>
+      </select>
+      <label class="check"><input type="checkbox" id="activity-warnings"> Only warnings</label>
+    </form>
+    <ol class="activity-list" id="activity-list"></ol>
+    <p><button type="button" class="btn btn-secondary" id="activity-more" hidden>Show older</button></p>
+
+    <h2>Last 30 days</h2>
+    <p class="muted">Uptime is how much of the day the site was running and reachable. Visitors are different browsers;
+      members are different logged-in accounts. Robots (like search engines) aren't counted.</p>
+    <div class="table-wrap">
+      <table id="days">
+        <thead><tr><th scope="col">Day</th><th scope="col">Uptime</th><th scope="col">Page views</th><th scope="col">Visitors</th><th scope="col">Members</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h2>Most visited pages</h2>
+    <p class="muted">Last 7 days.</p>
+    <ol class="top-pages" id="top-pages"></ol>
+
+    <h2>Starts and stops</h2>
+    <div class="table-wrap">
+      <table id="runs">
+        <thead><tr><th scope="col">Started</th><th scope="col">Stopped</th><th scope="col">Ran for</th><th scope="col">How it stopped</th><th scope="col">Version</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>

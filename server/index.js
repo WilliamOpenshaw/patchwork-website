@@ -7,6 +7,7 @@ const TAGS = require('./tags');
 const auth = require('./auth');
 const api = require('./api');
 const content = require('./content');
+const activity = require('./activity');
 const { inline } = require('./markup');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -82,7 +83,17 @@ function announcement() {
   return text ? `  <div class="announcement" role="status"><p>${inline(text)}</p></div>` : '';
 }
 
+// Pages counted in the visit statistics. Admin pages aren't counted, and every
+// missing page is counted together, so the table doesn't fill up with junk
+// addresses that robots try.
+function countVisit(req, status) {
+  if (req.method !== 'GET' || req.path.startsWith('/admin')) return;
+  if (status === 200) activity.visit(req, req.path);
+  else if (status === 404) activity.visit(req, '(page not found)');
+}
+
 function render(res, page, { title, active = '', vars = {}, scripts = [], status = 200 }) {
+  countVisit(res.req, status);
   const body = fill(view(`pages/${page}.html`), vars);
   const html = fill(view('layout.html'), {
     title: esc(title ? `${title} · Patchwork` : 'Patchwork'),
@@ -173,6 +184,7 @@ app.get('/signup', (req, res) => signupPage(req, res));
 app.post('/login', ...formPost(api.forms.login, api.forms.loginLimit, loginPage));
 app.post('/signup', ...formPost(api.forms.signup, api.forms.signupLimit, signupPage));
 app.get('/admin', (_req, res) => render(res, 'admin', { title: 'Moderation', scripts: ['admin'] }));
+app.get('/admin/activity', (_req, res) => render(res, 'admin-activity', { title: 'Activity log', scripts: ['activity'] }));
 
 app.get('/tag/:slug', (req, res, next) => {
   const found = TAGS.find((t) => t.slug === req.params.slug);
@@ -197,11 +209,13 @@ for (const t of TAGS) {
 
 app.use((_req, res) => render(res, 'not-found', { title: 'Not found', status: 404 }));
 
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   console.error(err);
+  activity.record('site', 'error', `Error on ${req.method} ${activity.short(req.path, 60)}: ${activity.short(err.message, 150)}`, { level: 'warning' });
   res.status(500).send('Something went wrong.');
 });
 
 app.listen(PORT, HOST, () => {
+  activity.started({ port: PORT });
   console.log(`Patchwork is running:  http://localhost:${PORT}`);
 });

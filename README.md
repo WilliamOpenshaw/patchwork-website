@@ -18,6 +18,7 @@ This is a self-hosted port of the original Softr site (`patchwork-neuro.softr.ap
 | Neurodivergent Conditions | `/neurodivergent-conditions` |
 | Log in / Sign up | `/login`, `/signup` |
 | Moderation (admins only) | `/admin` |
+| Activity log (admins only) | `/admin/activity` |
 
 Features:
 
@@ -26,6 +27,7 @@ Features:
 - **Accounts** need only a username and password, not an email address. Passwords are stored hashed.
 - **Posts** can have up to 4 images. **Replies** can have 1 image. Images can be JPG, PNG, GIF or WebP, up to 8 MB each. Files are checked by their contents, not just their names.
 - **Moderation:** people can delete their own posts and replies. Anyone logged in can **report** a post or reply. Admins see reports at `/admin`, can delete anything, and can suspend accounts.
+- **Activity log** for admins: uptime, starts and stops, visits, sign-ups and logins, posts, moderation, content edits and backups. See [Check on the site](#check-on-the-site).
 - **Old Softr links still work.** For example, `/lived-experience` redirects to `/tag/lived-experiences`.
 - Basic protection is built in: rate limits on posting and sign-ups, security headers, and blocking of cross-site requests.
 
@@ -223,6 +225,41 @@ On a Mac, stop the site with `launchctl bootout gui/$(id -u)/com.patchwork.site`
 
 Backups live on the same computer as the site, so a dead drive would take both. Copy the `backups` folder to a USB drive or cloud storage now and then.
 
+## Check on the site
+
+The site keeps an **activity log** in its database (the same `data/patchwork.db`, so the daily backup covers it). There are two ways to read it:
+
+- **On the website:** log in as an admin and open **Moderation → Activity log** (`/admin/activity`). Every admin can see it.
+- **In Terminal on the computer running the site:**
+
+  ```bash
+  cd ~/patchwork && npm run log
+  ```
+
+  | Do this | Command |
+  | --- | --- |
+  | Status and the last 30 entries | `npm run log` |
+  | The last 100 entries | `npm run log -- 100` |
+  | Only warnings | `npm run log -- --warnings` |
+  | Only one kind | `npm run log -- --category account` (or `site`, `forum`, `moderation`, `admin`, `backup`) |
+
+**What it shows**
+
+- **Right now:** how long the site has been running and which version, uptime over the last 24 hours, 7 days and 30 days, the last backup, warnings and failed logins in the last 24 hours, the number of members, and free disk space.
+- **Activity:** one line per event, newest first, filterable:
+  - *Site:* started, stopped, new code went live, crashed, stopped suddenly (power cut or forced restart), the computer was asleep, server errors
+  - *Accounts:* sign-ups, logins, logouts, wrong passwords, logins to suspended accounts
+  - *Forum:* new and deleted posts and replies
+  - *Moderation:* reports, reports marked as handled, admins removing posts or replies, suspensions
+  - *Admin:* content edits, resets and restores, picture uploads, people made admin (or not) in Terminal
+  - *Backups:* each backup's size, and failed backups
+- **Last 30 days:** uptime, page views, visitors and active members per day, plus the most visited pages this week.
+- **Starts and stops:** each time the site ran, how long for, and how it stopped.
+
+**Warnings** are shown in red. They're added when the site crashes or stops suddenly, the computer was asleep for 5 minutes or more, a backup fails, the last backup is more than 36 hours old, or there are 5 wrong passwords for one account within 15 minutes (someone may be guessing).
+
+**Privacy:** the log never stores passwords, IP addresses, or usernames that don't exist (people sometimes type a password into the username box). Visitors are counted with a code that changes every day and is only kept in memory, so visits can't be linked from one day to the next. Robots such as search engines are counted separately. Admin pages aren't counted as visits. Log entries are deleted after a year, and visit counts after two years.
+
 ## Putting it on GitHub
 
 1. Create a **new empty repository** on GitHub. Don't add a README; this project already has one.
@@ -306,6 +343,7 @@ Example, in PowerShell: `$env:HOST="127.0.0.1"; npm start`
 server/        Node.js server (Express + built-in SQLite)
   index.js     pages, static files, security headers
   api.js       forum and account API
+  activity.js  activity log: events, uptime and visit counts
   content.js   site text admins can edit (+ content-conditions.js)
   markup.js    the simple formatting used in edited text
   auth.js      passwords and login sessions
@@ -314,7 +352,7 @@ server/        Node.js server (Express + built-in SQLite)
   tags.js      the 12 tags
 views/         HTML pages (layout.html wraps every page)
 public/        CSS, browser JavaScript and images
-scripts/       make-admin, backup, auto-start and update-site helpers
+scripts/       make-admin, backup, log, auto-start and update-site helpers
 test/          automated tests (npm test)
 .github/       GitHub checks and pull request template
 data/          (created automatically, not in Git) database and uploads
