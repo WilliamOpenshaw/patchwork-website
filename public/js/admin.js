@@ -54,9 +54,16 @@
           el('td', { text: pw.when(m.created_at) }),
           el('td', { text: String(m.posts) }),
           el('td', { text: String(m.comments) }),
-          el(
-            'td',
-            {},
+          el('td', { class: 'member-actions' }, [
+            el('button', {
+              type: 'button',
+              class: 'link-btn',
+              text: 'Reset link',
+              'aria-label': 'Make a password reset link for @' + m.username,
+              onclick: function () {
+                makeResetLink(m);
+              },
+            }),
             m.id === user.id
               ? ''
               : el('button', {
@@ -68,12 +75,46 @@
                     await pw.api('/api/admin/users/' + m.id + '/ban', { method: 'POST', body: { banned: !m.banned } });
                     load();
                   },
-                })
-          ),
+                }),
+          ]),
         ]);
       })
     );
   }
+  // Password reset links for members who are locked out.
+  var resetBox = document.getElementById('reset-result');
+  var resetUrl = document.getElementById('reset-url');
+  var resetCopy = document.getElementById('reset-copy');
+  async function makeResetLink(m) {
+    var ok = confirm(
+      'Make a password reset link for @' + m.username + '?\n\n' +
+        'Only do this if you are sure the request really came from them, for example they asked you in person or somewhere you already know is them. ' +
+        'Their old password keeps working until they use the link.'
+    );
+    if (!ok) return;
+    try {
+      var r = await pw.api('/api/admin/users/' + m.id + '/reset-link', { method: 'POST' });
+      document.getElementById('reset-who').textContent = '@' + m.username;
+      resetUrl.value = location.origin + r.path;
+      resetCopy.textContent = 'Copy link';
+      resetBox.hidden = false;
+      resetBox.scrollIntoView({ block: 'nearest' });
+      resetUrl.focus();
+      resetUrl.select();
+    } catch (ex) {
+      alert(ex.message);
+    }
+  }
+  // (Guarded so the page still works if an older admin.html is cached.)
+  if (resetCopy) resetCopy.addEventListener('click', function () {
+    resetUrl.select();
+    var done = function () {
+      resetCopy.textContent = 'Copied';
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(resetUrl.value).then(done, function () {});
+    else if (document.execCommand('copy')) done();
+  });
+
   load().catch(function (ex) {
     note.textContent = ex.message;
   });

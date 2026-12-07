@@ -13,6 +13,7 @@
     "dev": "node --watch server/index.js",
     "test": "node --test",
     "make-admin": "node scripts/make-admin.js",
+    "reset-password": "node scripts/reset-password.js",
     "backup": "node scripts/backup.js",
     "log": "node scripts/log.js"
   },

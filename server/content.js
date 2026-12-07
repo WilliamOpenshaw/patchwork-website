@@ -108,6 +108,11 @@ add('Whole site', '/', 'site.announcement', 'Announcement bar', 'longtext', '',
   'Shown at the top of every page. Leave empty to hide it. Good for events or maintenance notices.');
 add('Whole site', '/', 'site.tagline', 'Footer tagline', 'text', 'Different Patches, Beautiful together.');
 
+// Log in
+add('Log in', '/login', 'login.forgot', 'Forgotten password note', 'text',
+  'Forgot your username or password? Ask an admin, and they can send you a link to choose a new one.',
+  'Shown on the log in page, and when a password reset link has expired.');
+
 // Home
 const H = (k, l, t, d, h) => add('Home page', '/', `home.${k}`, l, t, d, h);
 H('banner_image', 'Banner picture', 'image', '/images/banner.png');

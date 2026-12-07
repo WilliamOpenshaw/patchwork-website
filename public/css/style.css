@@ -313,6 +313,14 @@ table { width: 100%; border-collapse: collapse; background: var(--white); border
 th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 tr.banned td { color: #b3261e; }
 
+/* ---------- admin: password reset links ---------- */
+.member-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.member-actions .link-btn { white-space: nowrap; }
+.reset-result { margin-top: 1rem; }
+.reset-result h3 { margin-top: 0; overflow-wrap: anywhere; }
+.reset-copy { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0.75rem; }
+.reset-copy input { flex: 1 1 16rem; min-width: 0; margin: 0; }
+
 /* ---------- admin: activity log ---------- */
 .activity h2 { margin-top: 2rem; color: var(--green-dark); }
 .status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; margin: 0; }

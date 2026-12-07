@@ -126,6 +126,7 @@ function loginFailed(user) {
 
 const signupLimit = limit('signup', 5, 60 * 60 * 1000);
 const loginLimit = limit('login', 10, 10 * 60 * 1000);
+const resetLimit = limit('reset', 10, 10 * 60 * 1000);
 
 const asJson = (fn) => (req, res) => {
   const fail = fn(req, res);
@@ -374,6 +375,15 @@ router.post('/admin/users/:id/ban', auth.requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+// A one-time link the member uses to choose a new password (see auth.makeResetToken).
+router.post('/admin/users/:id/reset-link', auth.requireAdmin, limit('reset-link', 20, 60 * 60 * 1000), (req, res) => {
+  const target = db.prepare('SELECT id, username FROM users WHERE id = ?').get(Number(req.params.id));
+  if (!target) return res.status(404).json({ error: 'Member not found.' });
+  const token = auth.makeResetToken(target.id, req.user.id);
+  activity.record('admin', 'reset.link', `@${req.user.username} made a password reset link for @${target.username}.`, { user: req.user });
+  res.json({ path: `/reset-password?token=${token}`, hours: auth.RESET_HOURS });
+});
+
 // ---- site content editor (admins) ------------------------------------------
 
 router.get('/admin/content', auth.requireAdmin, (_req, res) => res.json({ fields: content.list() }));
@@ -459,4 +469,4 @@ router.use((err, req, res, _next) => {
 });
 
 module.exports = router;
-module.exports.forms = { signup, login, signupLimit, loginLimit };
+module.exports.forms = { signup, login, signupLimit, loginLimit, resetLimit };
