@@ -128,6 +128,40 @@ const tagCards = () =>
     )
     .join('');
 
+// The tag boxes on the posting form. `checked` is the tag to tick to start with.
+const tagChoices = (checked) =>
+  TAGS.map(tagInfo)
+    .map(
+      (t) => `
+        <label class="tag-choice"><input type="checkbox" name="tags" value="${t.slug}"${t.slug === checked ? ' checked' : ''}> ${esc(t.name)}</label>`
+    )
+    .join('');
+
+const tagOptions = () => TAGS.map(tagInfo).map((t) => `<option value="${t.slug}">${esc(t.name)}</option>`).join('');
+
+// The posting form, used on tag pages and on /share.
+const composer = ({ heading, checked = null }) => `
+  <div class="card composer" id="composer">
+    <p class="composer-guest" hidden>Want to share a patch? <a href="/login" data-next>Log in</a> or <a href="/signup" data-next>sign up</a>.</p>
+    <form id="post-form" hidden>
+      <h2>${esc(heading)}</h2>
+      <label for="post-title">Title</label>
+      <input id="post-title" name="title" maxlength="150" required>
+      <label for="post-subtitle">Subtitle <span class="muted">(optional)</span></label>
+      <input id="post-subtitle" name="subtitle" maxlength="200">
+      <label for="post-body">Your words <span class="muted">(optional if you add images)</span></label>
+      <textarea id="post-body" name="body" rows="5" maxlength="10000"></textarea>
+      <fieldset class="tag-choices">
+        <legend>Tags <span class="muted">(pick 1 to 3)</span></legend>${tagChoices(checked)}
+      </fieldset>
+      <label for="post-images">Images <span class="muted">(up to 4 · JPG, PNG, GIF or WebP)</span></label>
+      <input id="post-images" name="images" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+      <div class="previews" id="post-previews"></div>
+      <p class="form-error" role="alert"></p>
+      <button class="btn-primary" type="submit">Post</button>
+    </form>
+  </div>`;
+
 // Google Forms pages only embed properly with ?embedded=true.
 function formEmbed() {
   const u = new URL(content.raw('feedback.form_url'));
@@ -143,6 +177,21 @@ app.get('/terminology', (_req, res) => render(res, 'terminology', { title: conte
 app.get('/neurodivergent-conditions', (_req, res) =>
   render(res, 'conditions', { title: content.raw('conditions.title'), active: 'resources' })
 );
+app.get('/community-guidelines', (_req, res) =>
+  render(res, 'guidelines', { title: content.raw('guidelines.title'), active: 'resources' })
+);
+app.get('/communityguidelines', (_req, res) => res.redirect(301, '/community-guidelines')); // old Softr address
+app.get('/how-to-make-a-zine', (_req, res) => render(res, 'how-to-zine', { title: content.raw('zine.title'), active: 'resources' }));
+app.get('/patch-gallery', (_req, res) =>
+  render(res, 'gallery', { title: content.raw('gallery.title'), active: 'gallery', vars: { tagOptions: tagOptions() }, scripts: ['forum'] })
+);
+app.get('/share', (_req, res) =>
+  render(res, 'share', { title: content.raw('share.title'), active: 'patches', vars: { composer: composer({ heading: 'Your patch' }) }, scripts: ['forum'] })
+);
+app.get('/my-patches', (_req, res) => render(res, 'my-patches', { title: content.raw('mine.title'), active: 'patches', scripts: ['forum'] }));
+// Old Softr addresses for these pages.
+app.get('/creatingzine', (_req, res) => res.redirect(301, '/share'));
+app.get('/your-projects', (_req, res) => res.redirect(301, '/my-patches'));
 app.get('/admin/content', (_req, res) => render(res, 'admin-content', { title: 'Edit site content', scripts: ['content-editor'] }));
 // Log in / sign up. The pages' script normally sends these through the API,
 // but the forms also work as plain HTML POSTs (no JavaScript needed), so a
@@ -236,7 +285,13 @@ app.get('/tag/:slug', (req, res, next) => {
   render(res, 'tag', {
     title: tag.name,
     active: 'home',
-    vars: { slug: tag.slug, name: esc(tag.name), description: esc(tag.description), image: esc(tag.image) },
+    vars: {
+      slug: tag.slug,
+      name: esc(tag.name),
+      description: esc(tag.description),
+      image: esc(tag.image),
+      composer: composer({ heading: `Share a patch in ${tag.name}`, checked: tag.slug }),
+    },
     scripts: ['forum'],
   });
 });

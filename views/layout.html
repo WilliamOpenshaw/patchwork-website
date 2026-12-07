@@ -29,6 +29,18 @@
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <a href="/" data-nav="home">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+        <a href="/patch-gallery" data-nav="gallery">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Patch Gallery</a>
+        <div class="nav-dropdown" data-nav="patches">
+          <button type="button" aria-expanded="false" aria-haspopup="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>My Patches
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="dropdown-menu">
+            <a href="/share">Share a patch</a>
+            <a href="/my-patches">My patches</a>
+          </div>
+        </div>
         <a href="/our-team" data-nav="team">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 9.5-4.9M17 13l2 2 4-4"/></svg>Our Team</a>
         <a href="/form" data-nav="feedback">
@@ -42,6 +54,9 @@
             <a href="/terminology">Our Terminology</a>
             <a href="/neurodivergent-conditions">Neurodivergent Conditions</a>
             <a href="/patchy-s-story">Patchy's Story</a>
+            <a href="/how-to-make-a-zine">How To Make A Zine</a>
+            <a href="/community-guidelines">Community Guidelines</a>
+            <a href="{{c:site.instagram}}" rel="noopener">Our Instagram</a>
           </div>
         </div>
         <div class="account" id="account-area"></div>
@@ -87,7 +102,7 @@
   <footer class="site-footer">
     <img src="/images/logo.png" alt="" width="120" height="18">
     <p>{{c:site.tagline}}</p>
-    <p><a href="/form">Send feedback</a> · <a href="/terminology">Terminology</a> · <a href="/neurodivergent-conditions">Neurodivergent Conditions</a></p>
+    <p><a href="/form">Send feedback</a> · <a href="/terminology">Terminology</a> · <a href="/neurodivergent-conditions">Neurodivergent Conditions</a> · <a href="/community-guidelines">Community Guidelines</a> · <a href="{{c:site.instagram}}" rel="noopener">Instagram</a></p>
   </footer>
 </body>
 </html>

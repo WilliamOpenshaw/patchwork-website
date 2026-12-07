@@ -82,7 +82,7 @@ let admin, member;
 // ---- pages -----------------------------------------------------------------
 test('every page loads', async () => {
   for (const url of ['/', '/our-team', '/patchy-s-story', '/form', '/terminology', '/neurodivergent-conditions',
-    '/tag/artwork', '/login', '/signup', '/admin', '/admin/content', '/admin/activity']) {
+    '/community-guidelines', '/how-to-make-a-zine', '/tag/artwork', '/login', '/signup', '/admin', '/admin/content', '/admin/activity']) {
     const res = await get(url);
     assert.equal(res.status, 200, url);
     assert.match(res.text, /<title>/, url);
@@ -97,6 +97,14 @@ test('pages show the original content', async () => {
   assert.equal((await get('/terminology')).text.match(/<dt>/g).length, 10, 'glossary terms');
   assert.equal((await get('/neurodivergent-conditions')).text.match(/class="condition card"/g).length, 8, 'conditions');
   assert.equal((await get('/patchy-s-story')).text.match(/<figure>/g).length, 5, 'story pictures');
+  const guidelines = (await get('/community-guidelines')).text;
+  assert.equal(guidelines.match(/class="condition card"/g).length, 8, 'guideline sections');
+  assert.equal(guidelines.match(/class="btn-listen"/g).length, 8, 'a Listen button per guideline section');
+  assert.equal((await get('/how-to-make-a-zine')).text.match(/class="condition card"/g).length, 3, 'zine how-to sections');
+  for (const url of ['/community-guidelines', '/how-to-make-a-zine']) {
+    assert.doesNotMatch((await get(url)).text, /\{\{/, `no unfilled placeholders on ${url}`);
+  }
+  assert.match(home, /<a href="https:\/\/www\.instagram\.com\/patchwork\.neuro\/" rel="noopener">Our Instagram<\/a>/, 'Instagram link');
   assert.doesNotMatch(home, /\{\{/, 'no unfilled placeholders');
 });
 
@@ -110,6 +118,9 @@ test('old Softr links redirect', async () => {
   const res = await get('/lived-experience');
   assert.equal(res.status, 301);
   assert.equal(res.headers.get('location'), '/tag/lived-experiences');
+  const guidelines = await get('/communityguidelines');
+  assert.equal(guidelines.status, 301);
+  assert.equal(guidelines.headers.get('location'), '/community-guidelines');
 });
 
 // ---- accounts and forum ----------------------------------------------------
@@ -134,6 +145,73 @@ test('sign up and post with a picture', async () => {
 
   const list = await get('/api/tags/artwork/posts');
   assert.equal(list.json.posts.length, 1);
+});
+
+test('posts can be in up to 3 tags, with a subtitle', async () => {
+  const form = (fields, tags) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(fields)) f.append(k, v);
+    for (const t of tags) f.append('tags', t);
+    return f;
+  };
+  const post = (tags, fields = {}) =>
+    call('POST', '/api/posts', { cookie: member, form: form({ title: 'Rainy day poem', body: 'Words', ...fields }, tags) });
+
+  assert.equal((await post([])).status, 400, 'no tags');
+  assert.equal((await post(['writing', 'audio', 'advocacy', 'artwork'])).status, 400, 'too many tags');
+  assert.equal((await post(['writing', 'not-a-tag'])).status, 400, 'unknown tag');
+
+  const made = await post(['writing', 'audio'], { subtitle: 'A short <b>one</b>' });
+  assert.equal(made.status, 200, made.text);
+  const read = (await get(`/api/posts/${made.json.id}`)).json.post;
+  assert.equal(read.subtitle, 'A short <b>one</b>', 'stored as typed; the page shows it with textContent');
+  assert.deepEqual(read.tags.map((t) => t.slug), ['writing', 'audio']);
+  for (const tag of ['writing', 'audio']) {
+    assert.ok((await get(`/api/tags/${tag}/posts`)).json.posts.some((p) => p.id === made.json.id), `listed in ${tag}`);
+  }
+  assert.ok(!(await get('/api/tags/advocacy/posts')).json.posts.some((p) => p.id === made.json.id));
+
+  // The older tag-page address still works, and its tag is always included.
+  const old = await call('POST', '/api/tags/artwork/posts', { cookie: member, form: form({ title: 'Collage', body: 'x' }, ['writing']) });
+  assert.deepEqual((await get(`/api/posts/${old.json.id}`)).json.post.tags.map((t) => t.slug), ['artwork', 'writing']);
+
+  const summaries = (await get('/api/admin/activity', { cookie: admin })).json.events.map((e) => e.summary).join('\n');
+  assert.match(summaries, /posted “Rainy day poem” in Writing and Audio/);
+});
+
+test('Patch Gallery search, tag filter and My patches', async () => {
+  const other = admin; // has no posts yet (another sign-up here would hit the sign-up limit)
+  const f = new FormData();
+  f.append('title', 'Sensory toolkit');
+  f.append('subtitle', 'Things that help 100%');
+  f.append('body', 'Headphones');
+  f.append('tags', 'sensory-and-accessibility');
+  const mine = await call('POST', '/api/posts', { cookie: other, form: f });
+  assert.equal(mine.status, 200, mine.text);
+
+  const ids = async (url, opts) => (await get(url, opts)).json.posts.map((p) => p.id);
+  assert.ok((await ids('/api/posts')).includes(mine.json.id), 'gallery shows every post');
+  assert.deepEqual(await ids('/api/posts?q=toolkit'), [mine.json.id], 'search by title');
+  assert.deepEqual(await ids('/api/posts?q=help%20100%25'), [mine.json.id], 'search by subtitle, % is plain text');
+  assert.deepEqual(await ids('/api/posts?q=%25'), [mine.json.id], 'a lone % does not match everything');
+  assert.deepEqual(await ids('/api/posts?q=toolkit&tag=writing'), [], 'tag filter');
+  assert.equal((await get('/api/posts?tag=nope')).status, 404);
+
+  assert.equal((await get('/api/posts?mine=1')).status, 401, 'My patches needs a log in');
+  assert.deepEqual(await ids('/api/posts?mine=1', { cookie: other }), [mine.json.id], 'only your own posts');
+
+  for (const url of ['/patch-gallery', '/share', '/my-patches']) {
+    const page = await get(url);
+    assert.equal(page.status, 200, url);
+    assert.doesNotMatch(page.text, /\{\{/, `no unfilled placeholders on ${url}`);
+  }
+  assert.equal((await get('/share')).text.match(/name="tags"/g).length, 12, 'a box for every tag');
+  assert.match((await get('/tag/audio')).text, /value="audio" checked/, 'tag page ticks its own tag');
+  for (const [from, to] of [['/creatingzine', '/share'], ['/your-projects', '/my-patches']]) {
+    const res = await get(from);
+    assert.equal(res.status, 301, from);
+    assert.equal(res.headers.get('location'), to);
+  }
 });
 
 test('requests without the site header are refused (CSRF protection)', async () => {
@@ -192,6 +270,8 @@ test('content editor rejects bad values', async () => {
   const bad = [
     ['home.hero_image', 'https://evil.example/x.png'],
     ['feedback.form_url', 'https://evil.example/form'],
+    ['site.instagram', 'https://evil.example/patchwork.neuro/'],
+    ['site.instagram', 'javascript:alert(1)'],
     ['home.banner_title', 'x'.repeat(1000)],
   ];
   for (const [key, value] of bad) {

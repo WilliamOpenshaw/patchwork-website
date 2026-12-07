@@ -128,14 +128,36 @@
     }
   }
 
-  // =========================== tag board ===========================
-  var board = document.getElementById('board');
-  if (board) {
-    var slug = board.dataset.tag;
+  // Little tag labels that link to each tag page.
+  function tagChips(tags) {
+    if (!tags || !tags.length) return null;
+    return el(
+      'ul',
+      { class: 'tag-chips', 'aria-label': 'Tags' },
+      tags.map(function (t) {
+        return el('li', {}, el('a', { href: '/tag/' + t.slug, text: t.name }));
+      })
+    );
+  }
+
+  // =================== post lists: tag pages, Patch Gallery, My patches ===================
+  var browser = document.querySelector('.post-browser');
+  if (browser) {
     var list = document.getElementById('post-list');
     var more = document.getElementById('load-more');
     var empty = document.getElementById('no-posts');
+    var emptyNormal = empty.cloneNode(true).childNodes;
+    var qInput = document.getElementById('filter-q');
+    var tagSelect = document.getElementById('filter-tag');
+    var fixedTag = browser.dataset.tag || '';
+    var mine = browser.dataset.mine === '1';
     var oldest = null;
+    var loadId = 0;
+
+    // The gallery remembers its search in the address, so Back and shared links work.
+    var params = new URLSearchParams(location.search);
+    if (qInput && params.get('q')) qInput.value = params.get('q');
+    if (tagSelect && params.get('tag')) tagSelect.value = params.get('tag');
 
     function postCard(p) {
       var href = '/post/' + p.id;
@@ -147,7 +169,9 @@
         thumb,
         el('div', { class: 'post-card-body' }, [
           el('h2', {}, el('a', { href: href, text: p.title })),
+          p.subtitle ? el('p', { class: 'subtitle', text: p.subtitle }) : null,
           byline(p.username, p.created_at),
+          tagChips(p.tags),
           excerpt ? el('p', { class: 'excerpt', text: excerpt }) : null,
           el('p', { class: 'meta' }, [
             el('a', { href: href + '#comments', text: p.comment_count + (p.comment_count === 1 ? ' reply' : ' replies') }),
@@ -157,30 +181,112 @@
       ]);
     }
 
-    async function loadPosts() {
+    function query() {
+      var q = new URLSearchParams();
+      var tag = fixedTag || (tagSelect ? tagSelect.value : '');
+      if (tag) q.set('tag', tag);
+      if (qInput && qInput.value.trim()) q.set('q', qInput.value.trim());
+      if (mine) q.set('mine', '1');
+      return q;
+    }
+
+    async function loadPosts(fresh) {
+      var myLoad = ++loadId;
+      var q = query();
+      if (!fresh && oldest) q.set('before', oldest);
       more.disabled = true;
       try {
-        var data = await pw.api('/api/tags/' + slug + '/posts' + (oldest ? '?before=' + oldest : ''));
+        var data = await pw.api('/api/posts?' + q.toString());
+        if (myLoad !== loadId) return; // a newer search started meanwhile
+        if (fresh) {
+          list.replaceChildren();
+          oldest = null;
+        }
         data.posts.forEach(function (p) {
           list.appendChild(postCard(p));
           oldest = p.id;
         });
+        var searching = !!(q.get('q') || (!fixedTag && q.get('tag')));
+        if (searching) empty.textContent = empty.dataset.searching;
+        else empty.replaceChildren.apply(empty, Array.prototype.map.call(emptyNormal, function (n) { return n.cloneNode(true); }));
         empty.hidden = list.children.length > 0;
         more.hidden = !data.more;
       } catch (ex) {
-        list.appendChild(el('p', { class: 'form-error', text: ex.message }));
+        list.replaceChildren(el('p', { class: 'form-error', text: ex.message }));
       }
       more.disabled = false;
     }
-    more.addEventListener('click', loadPosts);
-    loadPosts();
 
-    var form = document.getElementById('post-form');
-    showComposer(form);
+    function refresh() {
+      if (!fixedTag && !mine) {
+        var shown = query();
+        shown.delete('mine');
+        history.replaceState(null, '', location.pathname + (shown.toString() ? '?' + shown.toString() : ''));
+      }
+      loadPosts(true);
+    }
+
+    var timer;
+    if (qInput) {
+      qInput.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 300);
+      });
+    }
+    if (tagSelect) tagSelect.addEventListener('change', refresh);
+    var filterForm = document.getElementById('filter-form');
+    if (filterForm) {
+      filterForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearTimeout(timer);
+        refresh();
+      });
+    }
+    more.addEventListener('click', function () {
+      loadPosts(false);
+    });
+
+    if (mine) {
+      pw.ready.then(function (user) {
+        if (user) {
+          document.getElementById('mine-area').hidden = false;
+          loadPosts(true);
+        } else {
+          document.getElementById('mine-guest').hidden = false;
+        }
+      });
+    } else {
+      loadPosts(true);
+    }
+  }
+
+  // =================== posting form: tag pages and /share ===================
+  var postForm = document.getElementById('post-form');
+  if (postForm) {
+    var MAX_TAGS = 3;
+    var boxes = postForm.querySelectorAll('input[name=tags]');
+    // Once 3 tags are ticked, the others can't be ticked until one is unticked.
+    function limitTags() {
+      var ticked = postForm.querySelectorAll('input[name=tags]:checked').length;
+      boxes.forEach(function (b) {
+        b.disabled = !b.checked && ticked >= MAX_TAGS;
+      });
+    }
+    boxes.forEach(function (b) {
+      b.addEventListener('change', limitTags);
+    });
+    limitTags();
+
+    showComposer(postForm);
     previewFiles(document.getElementById('post-images'), document.getElementById('post-previews'), 4);
-    form.addEventListener('submit', function (e) {
+    postForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      submitForm(form, '/api/tags/' + slug + '/posts', function (d) {
+      if (!postForm.querySelector('input[name=tags]:checked')) {
+        postForm.querySelector('.form-error').textContent = 'Please pick at least one tag.';
+        boxes[0].focus();
+        return;
+      }
+      submitForm(postForm, '/api/posts', function (d) {
         location.href = '/post/' + d.id;
       });
     });
@@ -203,9 +309,12 @@
         var back = document.getElementById('back-link');
         back.href = '/tag/' + p.tag;
         back.textContent = '← Back to ' + p.tag_name;
-        postBox.replaceChildren(
+        // Leave out the parts this post doesn't have (no subtitle, no pictures…).
+        var parts = [
           el('h1', { text: p.title }),
+          p.subtitle ? el('p', { class: 'subtitle', text: p.subtitle }) : null,
           byline(p.username, p.created_at),
+          tagChips(p.tags),
           el('div', { class: 'post-body', id: 'post-body' }, richText(p.body)),
           gallery(p.images),
           el('div', { class: 'post-foot' }, [
@@ -218,8 +327,9 @@
             actions('post', p.id, p.can_delete, function () {
               location.href = '/tag/' + p.tag;
             }),
-          ])
-        );
+          ]),
+        ].filter(Boolean);
+        postBox.replaceChildren.apply(postBox, parts);
         title.textContent = data.comments.length
           ? data.comments.length + (data.comments.length === 1 ? ' Reply' : ' Replies')
           : 'No replies yet';

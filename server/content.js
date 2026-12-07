@@ -45,6 +45,12 @@ const TYPES = {
       /^https:\/\/docs\.google\.com\/forms\/[\w\-./?=&%]+$/.test(v) ? null : 'Use a Google Forms link that starts with https://docs.google.com/forms/',
     render: (v) => esc(v),
   },
+  instagram: {
+    max: 200,
+    validate: (v) =>
+      /^https:\/\/(www\.)?instagram\.com\/[\w.]+\/?$/.test(v) ? null : 'Use an Instagram profile link like https://www.instagram.com/yourname/',
+    render: (v) => esc(v),
+  },
   // One team member per line.
   lines: {
     max: 3000,
@@ -107,6 +113,8 @@ const add = (group, page, key, label, type, def, help) => FIELDS.push({ group, p
 add('Whole site', '/', 'site.announcement', 'Announcement bar', 'longtext', '',
   'Shown at the top of every page. Leave empty to hide it. Good for events or maintenance notices.');
 add('Whole site', '/', 'site.tagline', 'Footer tagline', 'text', 'Different Patches, Beautiful together.');
+add('Whole site', '/', 'site.instagram', 'Instagram link', 'instagram', 'https://www.instagram.com/patchwork.neuro/',
+  'Shown as “Our Instagram” in the Resources menu and at the bottom of every page.');
 
 // Log in
 add('Log in', '/login', 'login.forgot', 'Forgotten password note', 'text',
@@ -222,6 +230,122 @@ add('Neurodivergent Conditions', '/neurodivergent-conditions', 'conditions.title
 add('Neurodivergent Conditions', '/neurodivergent-conditions', 'conditions.cards', 'Conditions', 'cards', require('./content-conditions'),
   'Start each condition with a line like  # ADHD . Inside a condition, use ## for sub-headings, + for check-mark items, - for bullet points, and [more] for the “Show more details” part.');
 
+// Card pages (Community Guidelines, How To Make A Zine) share this help text.
+const CARDS_HELP =
+  'Start each box with a line like  # Privacy . Inside a box, use ## for sub-headings, + for check-mark items, - for bullet points, and [more] for the “Show more details” part.';
+
+// Community Guidelines
+add('Community Guidelines', '/community-guidelines', 'guidelines.title', 'Heading', 'text', 'Community Guidelines');
+add('Community Guidelines', '/community-guidelines', 'guidelines.cards', 'Guidelines', 'cards', [
+  '# A Respectful and Inclusive Community',
+  'Patchwork is built to bring together people with different communication styles, lived experiences, identities, and neurotypes. We expect every user to contribute to an environment where people feel safe expressing themselves without fear.',
+  '',
+  '# Respectful Communication',
+  '## Expected behavior',
+  '+ Treat all users with kindness and respect',
+  '+ Be open to different communication styles, especially across neurotypes',
+  '+ Offer constructive feedback rather than personal criticism',
+  '+ Assume good intentions and ask for clarification before making assumptions',
+  '## Not allowed',
+  '- Harassment, bullying, or intimidation',
+  '- Hate speech, slurs, or discriminatory language',
+  '- Personal attacks or targeted insults',
+  '- Intentionally provoking conflict',
+  '',
+  '# Privacy and Personal Information',
+  'Everyone has the right to control their own personal information. Please respect the privacy of others both on and off the platform.',
+  '',
+  '# Content Standards',
+  'Patchwork welcomes creativity in many forms, including writing, artwork, photography, audio, and mixed media.',
+  '## Content should',
+  '+ Encourage meaningful discussion',
+  '+ Be appropriate for a high school/college community',
+  '+ Respect other creators and community members',
+  '## Content should not include',
+  '- Graphic violence or disturbing imagery',
+  '- Sexually explicit material',
+  '- Threats or encouragement of violence',
+  '- Hate speech or discriminatory content',
+  '- Spam or repeated advertisements',
+  '',
+  'If a post discusses sensitive topics that may not be suitable for everyone, creators should include a content warning before the content begins.',
+  '',
+  '# Creative Ownership',
+  '## To protect your work, you may',
+  '+ Add a watermark',
+  '+ Include your signature',
+  '+ Credit collaborators',
+  '## Users may not',
+  "- Claim another person's work as their own",
+  '- Remove watermarks',
+  "- Repost another creator's work without permission",
+  '',
+  '# Safety and Moderation',
+  '## Reporting',
+  'Every post, comment, and message includes a visible Report button so users can quickly notify moderators about inappropriate behavior or content.',
+  '## Moderation',
+  "Reported content will be reviewed by trained human moderators. AI may also assist in finding potentially harmful content, but moderation decisions aren't made just by automated systems.",
+  '## Enforcement',
+  'Depending on the severity of the violation, moderators may:',
+  '- Send an educational reminder',
+  '- Send a formal warning',
+  '- Remove content',
+  '- Temporarily suspend an account',
+  '- Permanently ban accounts responsible for acts of violence',
+  '',
+  "Very serious violations like threats, hate speech, repeated harassment, or sharing another person's private information may lead to an immediate, permanent ban.",
+  '## Appeal process',
+  'If your content is removed or your account is restricted, you can submit an appeal explaining why you think the decision should be reconsidered, and it will be reviewed by another moderator, so decisions are unbiased.',
+  '',
+  '# Community Feedback',
+  'Patchwork is designed to grow alongside its community.',
+  '## Members are encouraged to',
+  '+ Submit suggestions for improving the Community Guidelines',
+  '+ Recommend new safety features',
+  '+ Share ideas for accessibility improvements',
+  '+ Report concerns that could help improve the website',
+  '',
+  'A Community Guidelines Suggestion Box would allow users to contribute feedback that may be considered in future updates.',
+  '',
+  '# Discovering Creativity',
+  'Patchwork loves creativity and connection.',
+  '',
+  'If a creator shares their work, users can select "See More" to further explore work from that creator or similar posts. It\'s like the browsing collections section on Pinterest.',
+].join('\n'), CARDS_HELP);
+add('Community Guidelines', '/community-guidelines', 'guidelines.closing', 'Closing text', 'longtext',
+  'By following these guidelines, every user helps Patchwork become an open and welcoming space where creativity, understanding, and meaningful bonds and connections can be made.');
+
+// How To Make A Zine
+add('How To Make A Zine', '/how-to-make-a-zine', 'zine.title', 'Heading', 'text', 'How to Create a Zine');
+add('How To Make A Zine', '/how-to-make-a-zine', 'zine.intro', 'Intro text', 'longtext',
+  'There are many easy ways to make zines (and other uploads) to post on Patchwork.');
+add('How To Make A Zine', '/how-to-make-a-zine', 'zine.cards', 'Ways to make a zine', 'cards', [
+  '# Create a zine by hand',
+  '- Use paper, markers, pens, stickers, and anything else you have.',
+  '- Make a small booklet.',
+  '- Take photos of it and post them on Patchwork in the tag that fits best.',
+  '- For ideas: look up tutorials on YouTube and browse Pinterest for inspiration.',
+  '',
+  '# Create a zine digitally',
+  '- You can use tools like Canva, Adobe Express, Procreate, or Pixlr.',
+  '- You can also use Pinterest for inspiration and elements.',
+  '- Save your zine as a picture, then post it on Patchwork in the tag that fits best.',
+  '',
+  '# Other art is welcome too',
+  "- We accept other things as well, including written and artistic works made in any way you'd like.",
+].join('\n'), CARDS_HELP);
+add('How To Make A Zine', '/how-to-make-a-zine', 'zine.closing', 'Closing text', 'text', 'Have fun making zines!');
+
+// Patch Gallery, sharing, and My patches
+add('Patch Gallery', '/patch-gallery', 'gallery.title', 'Heading', 'text', 'Patch Gallery');
+add('Patch Gallery', '/patch-gallery', 'gallery.intro', 'Intro text', 'longtext',
+  'Every patch shared on Patchwork, newest first. Search for something, or pick a tag.');
+add('Share a patch', '/share', 'share.title', 'Heading', 'text', 'Share your patch!');
+add('Share a patch', '/share', 'share.intro', 'Intro text', 'longtext',
+  'Add pictures and words, pick up to 3 tags that fit, and post it on Patchwork.');
+add('My patches', '/my-patches', 'mine.title', 'Heading', 'text', 'My Patches');
+add('My patches', '/my-patches', 'mine.intro', 'Intro text', 'longtext', 'Everything you have shared on Patchwork.');
+
 // Feedback
 add('Feedback', '/form', 'feedback.intro', 'Intro text', 'longtext', 'It will mean a lot if you could complete this super quick survey about our website!');
 add('Feedback', '/form', 'feedback.form_url', 'Google Form link', 'url',
@@ -256,7 +380,7 @@ function validate(key, value) {
   if (typeof value !== 'string') return 'Missing value.';
   if (value.length > t.max) return `That’s too long (limit ${t.max.toLocaleString()} characters).`;
   if (t.validate && value !== '') return t.validate(value);
-  if ((f.type === 'image' || f.type === 'url') && value === '') return 'This can’t be empty. Use “Reset to original” instead.';
+  if ((f.type === 'image' || f.type === 'url' || f.type === 'instagram') && value === '') return 'This can’t be empty. Use “Reset to original” instead.';
   return null;
 }
 

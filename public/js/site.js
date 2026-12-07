@@ -88,21 +88,33 @@
   if (document.fonts) document.fonts.ready.then(fitNav);
   fitNav();
 
-  var dd = document.querySelector('.nav-dropdown');
-  var ddBtn = dd.querySelector('button');
-  function setDropdown(open) {
-    ddBtn.setAttribute('aria-expanded', String(open));
+  // Dropdown menus (My Patches, Resources). Only one is open at a time.
+  var dropdowns = Array.prototype.slice.call(document.querySelectorAll('.nav-dropdown'));
+  function setDropdown(dd, open) {
+    dd.querySelector('button').setAttribute('aria-expanded', String(open));
     dd.classList.toggle('open', open);
   }
-  ddBtn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    setDropdown(ddBtn.getAttribute('aria-expanded') !== 'true');
+  dropdowns.forEach(function (dd) {
+    var btn = dd.querySelector('button');
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      dropdowns.forEach(function (other) {
+        setDropdown(other, other === dd && open);
+      });
+    });
   });
   document.addEventListener('click', function (e) {
-    if (!dd.contains(e.target)) setDropdown(false);
+    dropdowns.forEach(function (dd) {
+      if (!dd.contains(e.target)) setDropdown(dd, false);
+    });
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') setDropdown(false);
+    if (e.key === 'Escape') {
+      dropdowns.forEach(function (dd) {
+        setDropdown(dd, false);
+      });
+    }
   });
 
   // ---- reading preferences bar ----

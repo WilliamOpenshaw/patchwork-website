@@ -1,4 +1,4 @@
-<section class="page board" id="board" data-tag="{{slug}}">
+<section class="page board post-browser" id="board" data-tag="{{slug}}">
   <p class="crumbs"><a href="/#tags">← All tags</a></p>
   <div class="board-head">
     <img src="{{image}}" alt="" width="800" height="565">
@@ -8,23 +8,14 @@
     </div>
   </div>
 
-  <div class="card composer" id="composer">
-    <p class="composer-guest" hidden>Want to share a patch? <a href="/login" data-next>Log in</a> or <a href="/signup" data-next>sign up</a>.</p>
-    <form id="post-form" hidden>
-      <h2>Share a patch in {{name}}</h2>
-      <label for="post-title">Title</label>
-      <input id="post-title" name="title" maxlength="150" required>
-      <label for="post-body">Your words <span class="muted">(optional if you add images)</span></label>
-      <textarea id="post-body" name="body" rows="5" maxlength="10000"></textarea>
-      <label for="post-images">Images <span class="muted">(up to 4 · JPG, PNG, GIF or WebP)</span></label>
-      <input id="post-images" name="images" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
-      <div class="previews" id="post-previews"></div>
-      <p class="form-error" role="alert"></p>
-      <button class="btn-primary" type="submit">Post</button>
-    </form>
-  </div>
+{{composer}}
+
+  <form class="filter-bar" id="filter-form" role="search">
+    <label for="filter-q">Search {{name}}</label>
+    <input id="filter-q" type="search" maxlength="100" autocomplete="off">
+  </form>
 
   <div class="post-list" id="post-list" aria-live="polite"></div>
-  <p class="empty-note" id="no-posts" hidden>No patches here yet. Be the first to share one!</p>
+  <p class="empty-note" id="no-posts" hidden data-searching="No patches match that search.">No patches here yet. Be the first to share one!</p>
   <p class="center"><button class="btn-secondary" id="load-more" type="button" hidden>Load more</button></p>
 </section>
