@@ -29,6 +29,7 @@ to know to change the code safely.
 | Admin guide for the admin team, also shown at `/admin/guide` | `docs/admin-guide.md`, `server/guide.js` |
 | Database tables | `server/db.js` (data lives in `DATA_DIR`, default `./data`) |
 | Upload checks | `server/uploads.js` |
+| Bringing old Softr posts over (owner runs it once) | `scripts/import-softr.js`, `npm run import-softr` |
 | Admin-editable text and pictures (field list + original wording) | `server/content.js`, `server/content-conditions.js` |
 | Safe mini-markup for edited text | `server/markup.js` |
 | Tag slugs and old Softr URLs | `server/tags.js` |

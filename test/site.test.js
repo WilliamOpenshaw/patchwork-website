@@ -781,6 +781,77 @@ test('the admin guide escapes text, and its links and commands still exist', asy
   for (const [, file] of GUIDE_MD.matchAll(/`([\w/-]+\.md)`/g)) assert.ok(fs.existsSync(path.join(ROOT, file)), file);
 });
 
+test('`npm run import-softr` brings old posts over under @legacy-posts', async () => {
+  // Made-up posts in the shape of a Softr export (never real members' posts).
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'patchwork-import-'));
+  const files = path.join(dir, 'files');
+  fs.mkdirSync(files);
+  fs.writeFileSync(path.join(files, 'cover.png'), PNG);
+  fs.writeFileSync(path.join(files, 'zine.pdf'), '%PDF-1.7\n% test document\n');
+  fs.writeFileSync(path.join(files, 'notes.txt'), 'not a picture');
+  const csv = path.join(dir, 'posts.csv');
+  const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = [
+    ['Username/Name', 'Email', 'Project Name', 'Subtitle', 'Description', 'Date', 'Tags', 'Upload file', 'Record ID'],
+    ['Test Person A', 'person.a@example.com', 'Imported test zine', 'A "quoted" subtitle', 'First line\nSecond line, with a comma', '03/15/2025', 'Artwork, Lived Experience', 'cover.png, zine.pdf, notes.txt', 'rec1'],
+    ['b@example.com', 'b@example.com', 'Imported second test', '', 'Words', '2024-11-02', 'Writing', '', 'rec2'],
+    ['Test Person C', '', 'No tag test', '', 'x', '02/30/2025', '', '', 'rec3'],
+    ['Test Person D', '', '', '', 'no title', '', 'Audio', '', 'rec4'],
+  ];
+  fs.writeFileSync(csv, '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n'));
+  const run = (...args) =>
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'import-softr.js'), csv, ...args], { env: { ...process.env, DATA_DIR } }).toString();
+  const legacy = async () => (await get('/api/admin/users', { cookie: admin })).json.users.find((u) => u.username === 'legacy-posts');
+
+  const preview = run('--files', files);
+  assert.match(preview, /Who made it\s+"Username\/Name"/);
+  assert.match(preview, /Email \(never saved\)\s+"Email"/);
+  assert.match(preview, /4 rows: 2 to bring over, 0 already brought over, 2 skipped/);
+  assert.match(preview, /line 4: .*no tag.*couldn.t read the date "02\/30\/2025"/);
+  assert.match(preview, /only a preview/);
+  assert.equal(await legacy(), undefined, 'the preview changes nothing');
+
+  const out = run('--files', files, '--tag', 'questions-and-advice', '--import');
+  assert.match(out, /Done: 3 posts brought over, under @legacy-posts/, out);
+  assert.match(out, /notes\.txt \(not a picture, recording or PDF\)/);
+
+  const posts = (await get('/api/posts?q=Imported', {})).json.posts;
+  const first = posts.find((p) => p.title === 'Imported test zine');
+  assert.equal(first.username, 'legacy-posts');
+  assert.equal(first.subtitle, 'A "quoted" subtitle');
+  assert.equal(first.created_at, '2025-03-15 12:00:00', 'keeps its original date');
+  assert.deepEqual(first.tags.map((t) => t.slug), ['artwork', 'lived-experiences']);
+  assert.equal(first.images.length, 1);
+  assert.equal(first.files[0].kind, 'pdf');
+  const full = (await get(`/api/posts/${first.id}`)).json.post;
+  assert.equal(full.body, 'Originally shared by Test Person A on the old Patchwork site.\n\nFirst line\nSecond line, with a comma');
+  const second = posts.find((p) => p.title === 'Imported second test');
+  assert.match((await get(`/api/posts/${second.id}`)).json.post.body, /^Originally shared by a Patchwork member /, 'an email address is never shown as the name');
+  assert.ok(posts.indexOf(first) < posts.indexOf(second), 'newest first by original date');
+  const after = (await get(`/api/posts?before=${first.id}`)).json.posts.map((p) => p.id);
+  assert.ok(after.includes(second.id) && !after.includes(first.id), '"Load more" carries on from an imported post by date');
+  assert.ok((await get('/api/tags/questions-and-advice/posts')).json.posts.some((p) => p.title === 'No tag test'), '--tag for posts with none');
+  const all = JSON.stringify((await get('/api/posts')).json);
+  assert.ok(!all.includes('example.com'), 'emails are not saved');
+  assert.ok((await get('/api/posts')).json.posts.findIndex((p) => p.title === 'Imported test zine') > 0, 'older than posts shared on the new site');
+
+  // Running it again adds nothing.
+  assert.match(run('--files', files, '--tag', 'questions-and-advice', '--import'), /0 to bring over, 3 already brought over/);
+
+  // Nobody can log in as, sign up as, rename to, or reset @legacy-posts.
+  const acct = await legacy();
+  assert.equal((await call('POST', '/api/login', { body: { username: 'legacy-posts', password: 'locked' } })).status, 401);
+  assert.equal((await call('POST', '/api/account/username', { cookie: admin, body: { username: 'Legacy-Posts' } })).status, 409);
+  assert.equal((await call('POST', `/api/admin/users/${acct.id}/reset-link`, { cookie: admin })).status, 403);
+  assert.throws(
+    () => execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'reset-password.js'), 'legacy-posts'], { env: { ...process.env, DATA_DIR } }),
+    (e) => e.status === 1 && /Nobody can log in/.test(e.stdout)
+  );
+  const log = JSON.stringify((await get('/api/admin/activity?category=admin', { cookie: admin })).json.events);
+  assert.match(log, /3 posts from the old Softr site were brought over in Terminal/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 // Last, because it changes the member account's password and name.
 test('members can change their username and password on the Account settings page', async () => {
   const page = await get('/account');

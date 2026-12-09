@@ -15,7 +15,8 @@
     "make-admin": "node scripts/make-admin.js",
     "reset-password": "node scripts/reset-password.js",
     "backup": "node scripts/backup.js",
-    "log": "node scripts/log.js"
+    "log": "node scripts/log.js",
+    "import-softr": "node scripts/import-softr.js"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-next": "^5.3.0",

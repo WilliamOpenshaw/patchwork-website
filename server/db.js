@@ -97,6 +97,13 @@ CREATE TABLE IF NOT EXISTS post_files (
   label    TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS post_files_post ON post_files(post_id);
+-- Posts brought over from the old Softr site by \`npm run import-softr\`.
+-- key is a fingerprint of the old post, so running the import again
+-- doesn't add the same post twice.
+CREATE TABLE IF NOT EXISTS softr_imports (
+  key     TEXT PRIMARY KEY,
+  post_id INTEGER REFERENCES posts(id) ON DELETE SET NULL
+);
 `);
 
 module.exports = { db, DATA_DIR, UPLOAD_DIR };
