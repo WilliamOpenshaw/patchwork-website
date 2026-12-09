@@ -330,7 +330,8 @@ themselves once the automatic tests pass, whether the code is written by hand
 or with an AI assistant. See
 **[CONTRIBUTING.md](CONTRIBUTING.md)** for the step-by-step workflow, and
 [AGENTS.md](AGENTS.md) for the rules AI assistants follow. After merging, a
-super user can publish to the live site from **Moderation → Update the site**
+super user can publish to the live site from any computer or phone, using
+**Moderation → Update the site**
 (`/admin/update`; it needs the site to be running from auto-start, so it can
 restart itself). Or the owner publishes on the home computer with:
 
