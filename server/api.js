@@ -44,6 +44,10 @@ function limit(name, max, windowMs) {
 setInterval(() => hits.clear(), 60 * 60 * 1000).unref();
 
 const USERNAME_RULE = /^[A-Za-z0-9_.-]{3,24}$/;
+// Names nobody can sign up with or change to. legacy-posts holds the posts
+// brought over from the old Softr site (scripts/import-softr.js).
+const RESERVED_NAMES = new Set(['legacy-posts']);
+const reservedName = (name) => RESERVED_NAMES.has(String(name).toLowerCase());
 const clean = (s, max) => String(s ?? '').replace(/\r\n/g, '\n').trim().slice(0, max);
 
 function withUpload(field, maxCount) {
@@ -90,7 +94,7 @@ function signup(req, res) {
     return { status: 400, error: 'Usernames are 3–24 characters: letters, numbers, _ . or -' };
   }
   if (password.length < 8) return { status: 400, error: 'Passwords need at least 8 characters.' };
-  if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) {
+  if (reservedName(username) || db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) {
     return { status: 409, error: 'That username is taken.' };
   }
   const { lastInsertRowid } = db
@@ -178,7 +182,7 @@ router.post('/account/username', auth.requireUser, limit('rename', 5, 24 * 60 * 
   }
   if (username === req.user.username) return res.json({ ok: true, username });
   const taken = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
-  if (taken && taken.id !== req.user.id) return res.status(409).json({ error: 'That username is taken.' });
+  if (reservedName(username) || (taken && taken.id !== req.user.id)) return res.status(409).json({ error: 'That username is taken.' });
   db.prepare('UPDATE users SET username = ? WHERE id = ?').run(username, req.user.id);
   activity.record('account', 'username.change', `@${req.user.username} changed their username to @${username}.`, {
     user: { id: req.user.id, username },
@@ -252,11 +256,21 @@ function tagsFor(postIds) {
 //   tag     only posts in this tag
 //   q       words to search for in the title, subtitle and text
 //   mine=1  only the logged-in member's own posts
-//   before  for "Load more": only posts older than this id
+//   before  for "Load more": the id of the last post already shown
 function listPosts(req, res, tag) {
   if (tag && !TAG_SLUGS.has(tag)) return res.status(404).json({ error: 'Unknown tag.' });
-  const where = ['p.id < ?'];
-  const params = [Number(req.query.before) || Number.MAX_SAFE_INTEGER];
+  // Newest first by the day each post was shared (imported old posts keep
+  // their original date). "Load more" continues after the post with this id.
+  const where = [];
+  const params = [];
+  const cursor = req.query.before ? db.prepare('SELECT id, created_at FROM posts WHERE id = ?').get(Number(req.query.before)) : null;
+  if (cursor) {
+    where.push('(p.created_at < ? OR (p.created_at = ? AND p.id < ?))');
+    params.push(cursor.created_at, cursor.created_at, cursor.id);
+  } else if (req.query.before) {
+    where.push('p.id < ?'); // that post was deleted meanwhile
+    params.push(Number(req.query.before) || 0);
+  }
   if (tag) {
     where.push('EXISTS (SELECT 1 FROM post_tags t WHERE t.post_id = p.id AND t.tag = ?)');
     params.push(tag);
@@ -278,8 +292,8 @@ function listPosts(req, res, tag) {
       `SELECT p.id, p.title, p.subtitle, substr(p.body, 1, 280) AS excerpt, p.created_at, p.made_on, u.username,
               (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count
          FROM posts p JOIN users u ON u.id = p.user_id
-        WHERE ${where.join(' AND ')}
-        ORDER BY p.id DESC LIMIT ?`
+        WHERE ${where.length ? where.join(' AND ') : '1'}
+        ORDER BY p.created_at DESC, p.id DESC LIMIT ?`
     )
     .all(...params, PAGE_SIZE + 1);
   const more = posts.length > PAGE_SIZE;
@@ -539,8 +553,10 @@ router.post('/admin/users/:id/ban', auth.requireAdmin, (req, res) => {
 
 // A one-time link the member uses to choose a new password (see auth.makeResetToken).
 router.post('/admin/users/:id/reset-link', auth.requireAdmin, limit('reset-link', 20, 60 * 60 * 1000), (req, res) => {
-  const target = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(Number(req.params.id));
+  const target = db.prepare('SELECT id, username, role, password_hash FROM users WHERE id = ?').get(Number(req.params.id));
   if (!target) return res.status(404).json({ error: 'Member not found.' });
+  // Locked accounts (like @legacy-posts, which holds the old site's posts) stay locked.
+  if (target.password_hash === 'locked') return res.status(403).json({ error: 'Nobody can log in to this account, so it has no password to reset.' });
   // Otherwise an admin could take over a super user's account and get their powers.
   if (auth.isSuper(target) && !auth.isSuper(req.user)) {
     return res.status(403).json({ error: 'Only a super user can make a reset link for a super user.' });

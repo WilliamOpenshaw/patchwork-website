@@ -26,9 +26,13 @@ if (!username) {
   process.exit(0);
 }
 
-const user = db.prepare('SELECT id, username FROM users WHERE username = ?').get(username);
+const user = db.prepare('SELECT id, username, password_hash FROM users WHERE username = ?').get(username);
 if (!user) {
   console.log(`No account called "${username}". Run  npm run reset-password  to see the list.`);
+  process.exit(1);
+}
+if (user.password_hash === 'locked') {
+  console.log(`Nobody can log in to @${user.username} (it holds the posts from the old site), so it has no password to reset.`);
   process.exit(1);
 }
 

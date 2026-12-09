@@ -103,4 +103,4 @@ function deleteImage(name) {
   fs.rm(path.join(UPLOAD_DIR, name), { force: true }, () => {});
 }
 
-module.exports = { upload, postUpload, checkPostFiles, saveImages, saveFile, deleteImage, MAX_MB, MAX_FILE_MB };
+module.exports = { upload, postUpload, checkPostFiles, saveImages, saveFile, deleteImage, sniff, sniffFile, MAX_MB, MAX_FILE_MB };

@@ -256,6 +256,33 @@ Terminal, so only the owner does them:
 - **Backups:** these run automatically every night, and the owner can restore one.
 - **Publishing code changes:** run the update script, after a pull request has been merged on GitHub.
 - **Fixing the site when it's down.**
+- **Bringing over the posts from the old Softr site:** `npm run import-softr`.
+  See "Bringing over the old Softr posts" below.
+
+### Bringing over the old Softr posts
+
+This is a one-time job for the owner. All the old posts go under one account,
+**@legacy-posts**, and each one starts with "Originally shared by …" and the
+name from the old site. They keep their original date and tags. Email
+addresses are never saved.
+
+1. Run `npm run backup` first, just in case.
+2. In Softr, open the table that holds the posts and download it as a CSV
+   file. (If the posts live in Airtable, download the CSV from the Airtable
+   view instead.) Run the next steps soon after: some download links for the
+   pictures only work for a few hours.
+3. Preview, which changes nothing:
+   `npm run import-softr -- ~/Downloads/posts.csv`
+   It lists which columns it found and anything it can't use, by line
+   number. Posts with no tag are skipped unless you add `--tag artwork` (or
+   another tag). If the dates look wrong, add `--day-first`.
+4. When the preview looks right, run the same command with `--import` at the
+   end. Pictures, recordings and PDFs are downloaded and checked like any
+   upload.
+
+Running it again is safe: posts it already brought over are skipped. Nobody
+can log in to @legacy-posts, sign up with that name, or make a reset link for
+it. The options are explained at the top of `scripts/import-softr.js`.
 
 If you'd like to help change the site's code, read `CONTRIBUTING.md` in the
 project. It explains how to suggest changes safely.
@@ -425,6 +452,13 @@ suggest them to a super user or the owner. If you are a super user, see
 
 Look at the **Members** list in Moderation. If you see a role menu and a
 **Save** button next to other people, you're a super user.
+
+### Who is @legacy-posts?
+
+It's not a person. It holds the posts brought over from the old Softr site,
+and each post says who originally shared it. Nobody can log in to it. You can
+moderate its posts like any other: delete one if the person who made it asks,
+or if it breaks the guidelines.
 
 ### Can I delete a member's account?
 
