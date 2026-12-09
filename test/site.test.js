@@ -1129,6 +1129,47 @@ test('site update: refuses before changing anything', async () => {
   }
 });
 
+test("site update: npm's scripts can find Node even when the service's PATH doesn't include it", async () => {
+  const { nodeOnPath } = require('../server/update');
+  const node = path.join(path.sep, 'home', 'me', '.local', 'node', 'bin', 'node');
+  const nodeDir = path.dirname(node);
+
+  // A Mac LaunchAgent's short PATH gets Node's folder put first.
+  assert.deepEqual(nodeOnPath(node, { PATH: '/usr/bin:/bin' }), { PATH: [nodeDir, '/usr/bin:/bin'].join(path.delimiter) });
+  // Windows spells it "Path"; reuse that so there aren't two PATH variables.
+  assert.deepEqual(Object.keys(nodeOnPath(node, { Path: 'C:\\Windows' })), ['Path']);
+  // No PATH at all still works; a bare "node" (the tests' pretend one) changes nothing.
+  assert.deepEqual(nodeOnPath(node, {}), { PATH: nodeDir });
+  assert.deepEqual(nodeOnPath('node', { PATH: '/usr/bin' }), {});
+
+  // The update passes it to npm when installing and testing (not to git).
+  const seen = [];
+  const updater = createUpdater({
+    repo: '/nowhere',
+    node,
+    npmCli: 'npm-cli.js',
+    backupScript: 'backup.js',
+    canRestart: () => true,
+    restart: () => {},
+    restartDelay: 0,
+    run: async (file, args, opts = {}) => {
+      seen.push({ cmd: [file, ...args].join(' '), env: opts.env || {} });
+      if (file !== 'git') return { ok: true, code: 0, out: '' };
+      const out = { 'rev-parse': args[1] === '--abbrev-ref' ? 'main' : args[1] === 'origin/main' ? NEW : OLD, diff: 'package.json' }[args[0]];
+      return { ok: true, code: 0, out: out ?? '' };
+    },
+  });
+  assert.deepEqual(await updater.start({ username: 'tester' }), { started: true });
+  for (let i = 0; i < 200 && (await updater.status()).job.state === 'running'; i++) await new Promise((r) => setImmediate(r));
+  assert.equal((await updater.status()).job.state, 'restarting');
+  const npmCalls = seen.filter((c) => c.cmd.includes('npm-cli.js'));
+  assert.deepEqual(npmCalls.map((c) => c.cmd.split(' ')[2]), ['ci', 'test']);
+  for (const c of npmCalls) {
+    const key = Object.keys(c.env).find((k) => k.toUpperCase() === 'PATH');
+    assert.ok(key && c.env[key].startsWith(nodeDir + path.delimiter), `${c.cmd} gets Node on PATH`);
+  }
+});
+
 test('auto-start tells the site it can restart itself after an update', () => {
   // Windows: the scheduled task's restart loop sets this for the site.
   const ps1 = fs.readFileSync(path.join(ROOT, 'scripts', 'start-patchwork.ps1'), 'utf8');
