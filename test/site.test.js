@@ -28,6 +28,8 @@ let server;
 before(async () => {
   gitIn(UPDATE_DIR, 'init', '--quiet', '--bare', '--initial-branch=main', 'origin.git');
   gitIn(UPDATE_DIR, 'clone', '--quiet', 'origin.git', 'site');
+  // Keep line endings as written (Windows git may turn \n into \r\n).
+  gitIn(UPDATE_REPO, 'config', 'core.autocrlf', 'false');
   fs.writeFileSync(path.join(UPDATE_REPO, 'readme.txt'), 'version 1\n');
   gitIn(UPDATE_REPO, 'switch', '--quiet', '-c', 'main');
   gitIn(UPDATE_REPO, 'add', 'readme.txt');
@@ -959,6 +961,7 @@ test('site update shows waiting changes, and refuses a wrong branch, changed cod
   // A pull request is merged on "GitHub".
   const other = path.join(UPDATE_DIR, 'other');
   gitIn(UPDATE_DIR, 'clone', '--quiet', 'origin.git', 'other');
+  gitIn(other, 'config', 'core.autocrlf', 'false');
   fs.writeFileSync(path.join(other, 'readme.txt'), 'version 2\n');
   gitIn(other, 'commit', '--quiet', '-am', 'Add a <b>new</b> thing (#99)');
   gitIn(other, 'push', '--quiet', 'origin', 'main');
