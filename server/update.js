@@ -69,6 +69,17 @@ function autoStarted() {
   return process.platform === 'darwin' && process.env.XPC_SERVICE_NAME === LAUNCHD_LABEL;
 }
 
+// npm runs package scripts such as "node --test" through a shell, which looks
+// for `node` on PATH. Background services (the Mac LaunchAgent) start with a
+// short PATH that may not include where Node is installed (~/.local/node/bin),
+// so put the folder of the Node running this site first. Windows spells the
+// variable "Path", so reuse whatever spelling is already there.
+function nodeOnPath(node, env = process.env) {
+  if (!path.isAbsolute(node)) return {};
+  const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+  return { [key]: [path.dirname(node), env[key]].filter(Boolean).join(path.delimiter) };
+}
+
 const lastLines = (text, n = 15) => String(text || '').trim().split(/\r?\n/).slice(-n).join('\n');
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -109,8 +120,9 @@ function createUpdater(opts = {}) {
   const npm = (args, timeout) =>
     run(node, npmCli ? [npmCli, ...args] : args, {
       timeout,
-      // Run the tests like they would run in Terminal, not on the live port.
-      env: { PORT: '', HOST: '', NODE_ENV: '' },
+      // Run the tests like they would run in Terminal, not on the live port,
+      // and make sure npm's scripts ("node --test") find this same Node.
+      env: { PORT: '', HOST: '', NODE_ENV: '', ...nodeOnPath(node) },
     });
 
   async function runningVersion() {
@@ -292,4 +304,4 @@ function createUpdater(opts = {}) {
   return { status, refresh, start, STEPS };
 }
 
-module.exports = { createUpdater, autoStarted, findNpmCli, execRunner, SHA };
+module.exports = { createUpdater, autoStarted, findNpmCli, execRunner, nodeOnPath, SHA };
