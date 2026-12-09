@@ -56,13 +56,21 @@
     );
   }
 
-  function byline(username, created) {
+  // made: the "Date made" (YYYY-MM-DD) a member gave their post, if any.
+  function byline(username, created, made) {
     return el('p', { class: 'byline' }, [
       el('span', { class: 'avatar small', 'aria-hidden': 'true', text: username[0].toUpperCase() }),
       el('strong', { text: '@' + username }),
       ' · ',
       el('time', { datetime: created, text: pw.when(created) }),
+      made ? ' · ' : null,
+      made ? el('span', {}, ['made ', el('time', { datetime: made, text: madeText(made) })]) : null,
     ]);
+  }
+
+  function madeText(day) {
+    var d = new Date(day + 'T12:00:00Z');
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
 
   function actions(kind, id, canDelete, onDeleted) {
@@ -193,7 +201,7 @@
         el('div', { class: 'post-card-body' }, [
           el('h2', {}, el('a', { href: href, text: p.title })),
           p.subtitle ? el('p', { class: 'subtitle', text: p.subtitle }) : null,
-          byline(p.username, p.created_at),
+          byline(p.username, p.created_at, p.made_on),
           tagChips(p.tags),
           excerpt ? el('p', { class: 'excerpt', text: excerpt }) : null,
           el('p', { class: 'meta' }, [
@@ -338,7 +346,7 @@
         var parts = [
           el('h1', { text: p.title }),
           p.subtitle ? el('p', { class: 'subtitle', text: p.subtitle }) : null,
-          byline(p.username, p.created_at),
+          byline(p.username, p.created_at, p.made_on),
           tagChips(p.tags),
           el('div', { class: 'post-body', id: 'post-body' }, richText(p.body)),
           gallery(p.images),

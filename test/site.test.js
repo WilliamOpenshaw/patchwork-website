@@ -186,8 +186,16 @@ test('Patch Gallery search, tag filter and My patches', async () => {
   f.append('subtitle', 'Things that help 100%');
   f.append('body', 'Headphones');
   f.append('tags', 'sensory-and-accessibility');
+  // "Date made": a real day, not in the future. (Leap day 2024 is real.)
+  for (const bad of ['2023-02-30', '3000-01-01', '1850-06-01', 'yesterday']) {
+    f.set('made_on', bad);
+    assert.equal((await call('POST', '/api/posts', { cookie: other, form: f })).status, 400, `Date made ${bad}`);
+  }
+  f.set('made_on', '2024-02-29');
   const mine = await call('POST', '/api/posts', { cookie: other, form: f });
   assert.equal(mine.status, 200, mine.text);
+  assert.equal((await get(`/api/posts/${mine.json.id}`)).json.post.made_on, '2024-02-29');
+  assert.equal((await get('/api/posts?q=toolkit')).json.posts[0].made_on, '2024-02-29', 'lists include it too');
 
   const ids = async (url, opts) => (await get(url, opts)).json.posts.map((p) => p.id);
   assert.ok((await ids('/api/posts')).includes(mine.json.id), 'gallery shows every post');
@@ -206,6 +214,7 @@ test('Patch Gallery search, tag filter and My patches', async () => {
     assert.doesNotMatch(page.text, /\{\{/, `no unfilled placeholders on ${url}`);
   }
   assert.equal((await get('/share')).text.match(/name="tags"/g).length, 12, 'a box for every tag');
+  assert.match((await get('/share')).text, /<label for="post-made">Date made/, 'Date made box has a label');
   assert.match((await get('/tag/audio')).text, /value="audio" checked/, 'tag page ticks its own tag');
   for (const [from, to] of [['/creatingzine', '/share'], ['/your-projects', '/my-patches']]) {
     const res = await get(from);
@@ -310,8 +319,8 @@ test('Zine Creator drafts are private, checked, and tidied up', async () => {
         elements: [
           { id: 't1', type: 'text', text: '<script>alert(1)</script>', size: 99999, font: 'Comic Sans', x: 'NaN', textColor: 'blue' },
           { id: 's1', type: 'shape', kind: 'heart', color: '#ABCDEF', w: 120, h: 120 },
-          { id: 'i1', type: 'image', src: srcs[0], alt: 'A flower' },
-          { id: 'i2', type: 'image', src: up.json.url },
+          { id: 'i1', type: 'image', src: srcs[0], alt: 'A flower', crop: [10, 0, 80, '5'] },
+          { id: 'i2', type: 'image', src: up.json.url, crop: [0, 0, 0, 0] },
           { id: 'bad1', type: 'image', src: 'javascript:alert(1)' },
           { id: 'bad2', type: 'image', src: 'https://evil.example/x.png' },
           { id: 'bad3', type: 'iframe', src: '/' },
@@ -333,6 +342,8 @@ test('Zine Creator drafts are private, checked, and tidied up', async () => {
   assert.equal(t.x, 100);
   assert.equal(t.textColor, '#2d502a');
   assert.equal(page.elements[1].color, '#abcdef');
+  assert.deepEqual(page.elements[2].crop, [10, 0, 45, 5], 'crop is at most 45% a side');
+  assert.equal(page.elements[3].crop, undefined, 'no crop stored when nothing is trimmed');
 
   // Too many pages.
   const big = { pages: Array.from({ length: 13 }, () => ({ elements: [] })) };

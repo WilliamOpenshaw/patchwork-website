@@ -170,11 +170,30 @@
     node.style.height = e.h + 'px';
     node.style.transform = e.rot ? 'rotate(' + e.rot + 'deg)' : '';
     node.style.opacity = e.opacity;
-    if (e.type === 'image') node.appendChild(el('img', { src: e.src, alt: '', draggable: 'false' }));
+    if (e.type === 'image') node.appendChild(imageNode(e));
     if (e.type === 'shape' || e.type === 'arrow' || e.type === 'bubble') node.appendChild(svgPath(e));
     if (e.type === 'text' || e.type === 'bubble') node.appendChild(textNode(e));
     if (selected) node.appendChild(el('span', { class: 'zine-handle', 'data-handle': 'resize', 'aria-hidden': 'true' }));
     return node;
+  }
+
+  // A picture, with its crop: [left, top, right, bottom], in % trimmed off.
+  function cropOf(e) {
+    return e.crop || [0, 0, 0, 0];
+  }
+  function imageNode(e) {
+    var c = cropOf(e);
+    var img = el('img', { src: e.src, alt: '', draggable: 'false' });
+    if (c[0] || c[1] || c[2] || c[3]) {
+      var keepW = 100 - c[0] - c[2];
+      var keepH = 100 - c[1] - c[3];
+      img.className = 'zine-cropped';
+      img.style.width = (10000 / keepW) + '%';
+      img.style.height = (10000 / keepH) + '%';
+      img.style.left = (-100 * c[0]) / keepW + '%';
+      img.style.top = (-100 * c[1]) / keepH + '%';
+    }
+    return el('div', { class: 'zine-img-box' }, img);
   }
 
   // ======================= drawing onto a canvas =======================
@@ -217,7 +236,12 @@
       ctx.rotate((e.rot * Math.PI) / 180);
       ctx.translate(-e.w / 2, -e.h / 2);
       ctx.globalAlpha = e.opacity;
-      if (img) ctx.drawImage(img, 0, 0, e.w, e.h);
+      if (img) {
+        var c = cropOf(e);
+        var nw = img.naturalWidth;
+        var nh = img.naturalHeight;
+        ctx.drawImage(img, (nw * c[0]) / 100, (nh * c[1]) / 100, (nw * (100 - c[0] - c[2])) / 100, (nh * (100 - c[1] - c[3])) / 100, 0, 0, e.w, e.h);
+      }
       if (PATHS[e.type]) {
         var info = PATHS[e.type][e.kind];
         var path = new Path2D(info.d);
@@ -587,6 +611,16 @@
     document.getElementById('zine-page-left').addEventListener('click', function () {
       movePage(-1);
     });
+    document.getElementById('zine-zoom-in').addEventListener('click', function () {
+      setZoom(1);
+    });
+    document.getElementById('zine-zoom-out').addEventListener('click', function () {
+      setZoom(-1);
+    });
+    document.getElementById('zine-zoom-fit').addEventListener('click', function () {
+      zoom = null;
+      fitStage();
+    });
     document.getElementById('zine-page-right').addEventListener('click', function () {
       movePage(1);
     });
@@ -605,11 +639,33 @@
   }
 
   // ---- drawing the editor ----
+  // zoom: null means "fit the page to the space"; otherwise a size, 1 = 100%.
+  var ZOOMS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3];
+  var zoom = null;
+  function fitScale() {
+    return Math.min(1, wrapEl.clientWidth / PAGE_W);
+  }
   function fitStage() {
-    var scale = Math.min(1, wrapEl.clientWidth / PAGE_W);
+    var scale = zoom || fitScale();
+    var zoomed = scale > fitScale() + 0.001;
     canvasEl.style.transform = 'scale(' + scale + ')';
-    wrapEl.style.height = PAGE_H * scale + 'px';
+    wrapEl.classList.toggle('zoomed', zoomed);
+    wrapEl.style.height = zoomed ? '' : PAGE_H * scale + 'px';
+    if (zoomed) wrapEl.style.setProperty('--page-h', PAGE_H * scale + 'px');
     canvasEl.dataset.scale = scale;
+    document.getElementById('zine-zoom-level').textContent = 'Zoom ' + Math.round(scale * 100) + '%';
+    document.getElementById('zine-zoom-out').disabled = scale <= ZOOMS[0];
+    document.getElementById('zine-zoom-in').disabled = scale >= ZOOMS[ZOOMS.length - 1];
+    document.getElementById('zine-zoom-fit').disabled = !zoom;
+  }
+  function setZoom(dir) {
+    var now = zoom || fitScale();
+    var next = dir > 0
+      ? ZOOMS.filter(function (z) { return z > now + 0.001; })[0]
+      : ZOOMS.filter(function (z) { return z < now - 0.001; }).pop();
+    if (!next) return;
+    zoom = next;
+    fitStage();
   }
 
   function render() {
@@ -725,6 +781,57 @@
   // Keeps the panel's inputs in place while the user types in them: only
   // rebuild it when the selection changes.
   var propsFor = null;
+  // Trimming one side keeps the rest of the picture where it is on the page,
+  // at the same size, so the box shrinks or grows by the part trimmed.
+  function setCrop(e, side, value) {
+    var c = cropOf(e).slice();
+    var horizontal = side === 0 || side === 2;
+    var full = horizontal ? (e.w * 100) / (100 - c[0] - c[2]) : (e.h * 100) / (100 - c[1] - c[3]);
+    var change = value - c[side];
+    c[side] = value;
+    if (horizontal) {
+      e.w = Math.max(10, Math.round((full * (100 - c[0] - c[2])) / 100));
+      if (side === 0) e.x = Math.round(e.x + (full * change) / 100);
+    } else {
+      e.h = Math.max(10, Math.round((full * (100 - c[1] - c[3])) / 100));
+      if (side === 1) e.y = Math.round(e.y + (full * change) / 100);
+    }
+    if (c.some(Boolean)) e.crop = c;
+    else delete e.crop;
+  }
+  function cropFields(e, k) {
+    var c = cropOf(e);
+    var names = ['left', 'top', 'right', 'bottom'];
+    var order = [1, 3, 0, 2]; // top, bottom, left, right reads more naturally
+    var reset = el('button', { type: 'button', class: 'btn-secondary', text: 'Undo crop' });
+    reset.disabled = !e.crop;
+    reset.addEventListener('click', function () {
+      remember();
+      [0, 1, 2, 3].forEach(function (side) {
+        setCrop(e, side, 0);
+      });
+      propsFor = null;
+      changed();
+    });
+    return el('fieldset', { class: 'zine-crop' }, [
+      el('legend', { text: 'Crop (trim the edges)' }),
+      el(
+        'div',
+        { class: 'zine-grid2' },
+        order.map(function (side) {
+          return field(
+            'Trim ' + names[side] + ' (%)',
+            rangeInput(c[side], 0, 45, 1, function (v) {
+              setCrop(e, side, v);
+            }, k('crop' + side)),
+            'zp-crop-' + names[side]
+          );
+        })
+      ),
+      reset,
+    ]);
+  }
+
   function renderProps() {
     var e = selected();
     var key = (e ? e.id : 'page') + ':' + cur;
@@ -794,6 +901,7 @@
         changed();
       });
       parts.push(field('Describe this picture', alt, 'zp-alt'));
+      parts.push(cropFields(e, k));
     }
     parts.push(el('div', { class: 'zine-grid2' }, [
       field('Width', numberInput(e.w, 10, 1600, 1, function (v) {

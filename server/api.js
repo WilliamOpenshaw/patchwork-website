@@ -225,7 +225,7 @@ function listPosts(req, res, tag) {
   }
   const posts = db
     .prepare(
-      `SELECT p.id, p.title, p.subtitle, substr(p.body, 1, 280) AS excerpt, p.created_at, u.username,
+      `SELECT p.id, p.title, p.subtitle, substr(p.body, 1, 280) AS excerpt, p.created_at, p.made_on, u.username,
               (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count
          FROM posts p JOIN users u ON u.id = p.user_id
         WHERE ${where.join(' AND ')}
@@ -251,6 +251,19 @@ function chosenTags(req, alsoTag) {
   return [...new Set(raw)];
 }
 
+// "Date made" from the form: empty, or a real day between 1900 and tomorrow
+// (tomorrow, so members ahead of the server's time zone aren't turned away).
+// Returns '' for empty, the date, or null if it isn't a date we accept.
+function madeOn(value) {
+  const v = clean(value, 20);
+  if (!v) return '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(v + 'T00:00:00Z');
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) return null;
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  return v >= '1900-01-01' && v <= tomorrow ? v : null;
+}
+
 function createPost(req, res, tags) {
   if (!tags.length) return res.status(400).json({ error: 'Please pick at least one tag.' });
   if (tags.length > MAX_TAGS) return res.status(400).json({ error: `Please pick up to ${MAX_TAGS} tags.` });
@@ -259,6 +272,8 @@ function createPost(req, res, tags) {
   const subtitle = clean(req.body.subtitle, 200).replace(/\n+/g, ' ');
   const body = clean(req.body.body, 10000);
   if (!title) return res.status(400).json({ error: 'Please add a title.' });
+  const made = madeOn(req.body.made_on);
+  if (made === null) return res.status(400).json({ error: 'Please pick a real date for “Date made”, not in the future.' });
   const images = req.files?.images || [];
   const files = req.files?.file || [];
   if (!body && !images.length && !files.length) {
@@ -268,8 +283,8 @@ function createPost(req, res, tags) {
   const names = saveImages(images);
   const saved = files.map(saveFile);
   const { lastInsertRowid } = db
-    .prepare('INSERT INTO posts (tag, user_id, title, subtitle, body) VALUES (?, ?, ?, ?, ?)')
-    .run(tags[0], req.user.id, title, subtitle, body);
+    .prepare('INSERT INTO posts (tag, user_id, title, subtitle, body, made_on) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(tags[0], req.user.id, title, subtitle, body, made);
   const id = Number(lastInsertRowid);
   const addTag = db.prepare('INSERT INTO post_tags (post_id, tag) VALUES (?, ?)');
   tags.forEach((t) => addTag.run(id, t));
@@ -296,7 +311,7 @@ router.post('/tags/:slug/posts', ...postGuards, (req, res) => {
 router.get('/posts/:id', (req, res) => {
   const post = db
     .prepare(
-      `SELECT p.id, p.tag, p.title, p.subtitle, p.body, p.created_at, p.user_id, u.username
+      `SELECT p.id, p.tag, p.title, p.subtitle, p.body, p.created_at, p.made_on, p.user_id, u.username
          FROM posts p JOIN users u ON u.id = p.user_id WHERE p.id = ?`
     )
     .get(Number(req.params.id));

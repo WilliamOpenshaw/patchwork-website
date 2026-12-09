@@ -349,11 +349,19 @@ post can appear in several tags. It's still one post with one set of replies.
 If it needs deleting, deleting it once removes it everywhere. The activity log
 lists all of its tags, for example "posted … in Writing and Audio".
 
+### A post says "made" with an older date. What does that mean?
+
+When members share a patch, they can add a **Date made**: the day they made
+it, if that was before they shared it. Posts show it next to the sharing
+time, for example "just now · made Apr 12, 2025". Posts are still listed in
+the order they were shared. The date can't be in the future.
+
 ### What is the Zine Creator? Can I see members' drafts?
 
 The **Zine Creator** (`/zine-creator`, under **My Patches** in the menu) lets
 members make a digital zine on the site with words, shapes, stickers, washi
-tape and their own pictures. Drafts are private: **only the person who made a
+tape and their own pictures. They can crop pictures and zoom in on the page
+while they work. Drafts are private: **only the person who made a
 draft can see it**, and admins can't. When they press **Post to Patchwork**,
 each page becomes a picture (up to 4 pages) in an ordinary post, which you
 moderate like any other post. The post's text is filled in with the zine's

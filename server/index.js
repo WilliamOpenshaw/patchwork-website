@@ -150,6 +150,8 @@ const composer = ({ heading, checked = null }) => `
       <input id="post-title" name="title" maxlength="150" required>
       <label for="post-subtitle">Subtitle <span class="muted">(optional)</span></label>
       <input id="post-subtitle" name="subtitle" maxlength="200">
+      <label for="post-made">Date made <span class="muted">(optional · when you made it, if that was before today)</span></label>
+      <input id="post-made" name="made_on" type="date" min="1900-01-01">
       <label for="post-body">Your words <span class="muted">(optional if you add images)</span></label>
       <textarea id="post-body" name="body" rows="5" maxlength="10000"></textarea>
       <fieldset class="tag-choices">
