@@ -190,6 +190,13 @@
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   });
 
+  // ---- "Date made" boxes can't pick a day after today ----
+  var now = new Date();
+  var today = [now.getFullYear(), ('0' + (now.getMonth() + 1)).slice(-2), ('0' + now.getDate()).slice(-2)].join('-');
+  document.querySelectorAll('input[type=date][name=made_on]').forEach(function (i) {
+    i.max = today;
+  });
+
   // ---- login/signup links remember where you were ----
   document.querySelectorAll('a[data-next]').forEach(function (a) {
     var next = new URLSearchParams(location.search).get('next') || location.pathname;

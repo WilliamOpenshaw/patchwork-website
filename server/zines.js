@@ -107,6 +107,11 @@ function cleanElement(e, draftId) {
     out.src = imageSrc(e.src, draftId);
     if (!out.src) return null;
     out.alt = text(e.alt, 200);
+    // Crop: how much (in %) is trimmed off the left, top, right and bottom.
+    if (Array.isArray(e.crop) && e.crop.length === 4) {
+      const crop = e.crop.map((v) => Math.round(num(v, 0, 45, 0)));
+      if (crop.some(Boolean)) out.crop = crop;
+    }
   }
   return out;
 }

@@ -72,6 +72,11 @@ CREATE TABLE IF NOT EXISTS reports (
 if (!db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?').get('posts', 'subtitle')) {
   db.exec("ALTER TABLE posts ADD COLUMN subtitle TEXT NOT NULL DEFAULT ''");
 }
+// The day the member made their project (YYYY-MM-DD), if they said. Can be
+// earlier than the day they shared it.
+if (!db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?').get('posts', 'made_on')) {
+  db.exec("ALTER TABLE posts ADD COLUMN made_on TEXT NOT NULL DEFAULT ''");
+}
 // A post can be in more than one tag. posts.tag stays as the post's first
 // (main) tag; post_tags lists all of them.
 db.exec(`
