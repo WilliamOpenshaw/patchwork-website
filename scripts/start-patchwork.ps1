@@ -10,6 +10,9 @@ Set-Location $root
 $env:HOST = '127.0.0.1'
 $env:NODE_ENV = 'production'
 if (-not $env:PORT) { $env:PORT = '3000' }
+# Tells the site that this loop starts it again whenever it stops, so super
+# users can update it from the website (server/update.js).
+$env:PATCHWORK_AUTOSTART = '1'
 
 New-Item -ItemType Directory -Force (Join-Path $root 'data') | Out-Null
 $log = Join-Path $root 'data\server.log'

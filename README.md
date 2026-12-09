@@ -154,6 +154,7 @@ This creates a scheduled task called **Patchwork** that runs `scripts/start-patc
 - only accepts connections from this computer and the tunnel (`HOST=127.0.0.1`)
 - restarts the site within about 5 seconds if it ever crashes
 - writes its output to `data/server.log`
+- lets super users update the site from the website (**Moderation → Update the site**), because the site knows it will be started again after it stops. If auto-start was set up before this was added, stop and start the task once (or log out and in) so it takes effect.
 
 | Do this | Command |
 | --- | --- |

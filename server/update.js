@@ -62,7 +62,7 @@ function findNpmCli() {
 
 // The site can only restart itself if something starts it again when it
 // stops: the Mac LaunchAgent (KeepAlive) or the Windows "Patchwork" task's
-// restart loop. Never under `npm run dev`, which restarts as files change.
+// restart loop (scripts/start-patchwork.ps1 sets PATCHWORK_AUTOSTART=1). Never under `npm run dev`, which restarts as files change.
 function autoStarted() {
   if (process.execArgv.some((a) => a.startsWith('--watch'))) return false;
   if (process.env.PATCHWORK_AUTOSTART === '1') return true;

@@ -1125,3 +1125,13 @@ test('site update: refuses before changing anything', async () => {
     assert.deepEqual(site.records, []);
   }
 });
+
+test('auto-start tells the site it can restart itself after an update', () => {
+  // Windows: the scheduled task's restart loop sets this for the site.
+  const ps1 = fs.readFileSync(path.join(ROOT, 'scripts', 'start-patchwork.ps1'), 'utf8');
+  assert.match(ps1, /^\$env:PATCHWORK_AUTOSTART = '1'$/m);
+  // Mac: the LaunchAgent's label is how the site recognises it.
+  const mac = fs.readFileSync(path.join(ROOT, 'scripts', 'install-autostart-mac.sh'), 'utf8');
+  assert.match(mac, /^LABEL=com\.patchwork\.site$/m);
+  assert.match(fs.readFileSync(path.join(ROOT, 'server', 'update.js'), 'utf8'), /LAUNCHD_LABEL = 'com\.patchwork\.site'/);
+});
