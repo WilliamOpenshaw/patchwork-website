@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const express = require('express');
 const { UPLOAD_DIR } = require('./db');
+const { MAX_FILE_MB } = require('./uploads');
 const TAGS = require('./tags');
 const auth = require('./auth');
 const api = require('./api');
@@ -157,6 +158,9 @@ const composer = ({ heading, checked = null }) => `
       <label for="post-images">Images <span class="muted">(up to 4 · JPG, PNG, GIF or WebP)</span></label>
       <input id="post-images" name="images" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
       <div class="previews" id="post-previews"></div>
+      <label for="post-file">Audio or PDF file <span class="muted">(optional · 1 file up to ${MAX_FILE_MB} MB · MP3, M4A, WAV, OGG, FLAC or PDF)</span></label>
+      <input id="post-file" name="file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg,audio/flac,.mp3,.m4a,.wav,.ogg,.flac,application/pdf,.pdf" aria-describedby="post-file-tip">
+      <p class="muted small" id="post-file-tip">Sharing a recording? If you can, add a transcript or a short summary in “Your words”, so people who can’t listen can still enjoy it.</p>
       <p class="form-error" role="alert"></p>
       <button class="btn-primary" type="submit">Post</button>
     </form>
@@ -189,6 +193,17 @@ app.get('/share', (_req, res) =>
   render(res, 'share', { title: content.raw('share.title'), active: 'patches', vars: { composer: composer({ heading: 'Your patch' }) }, scripts: ['forum'] })
 );
 app.get('/my-patches', (_req, res) => render(res, 'my-patches', { title: content.raw('mine.title'), active: 'patches', scripts: ['forum'] }));
+// Zine Creator: the drafts list, and one draft open in the editor.
+const zineCreator = (draftId) => (_req, res) =>
+  render(res, 'zine-creator', {
+    title: content.raw('zinecreator.title'),
+    active: 'patches',
+    vars: { draftId, tagChoices: tagChoices(null) },
+    scripts: ['zine'],
+  });
+app.get('/zine-creator', zineCreator(''));
+app.get('/zine-creator/:id', (req, res, next) => (/^\d{1,9}$/.test(req.params.id) ? zineCreator(req.params.id)(req, res) : next()));
+app.get('/zine-cuilder', (_req, res) => res.redirect(301, '/zine-creator')); // old Softr address
 // Old Softr addresses for these pages.
 app.get('/creatingzine', (_req, res) => res.redirect(301, '/share'));
 app.get('/your-projects', (_req, res) => res.redirect(301, '/my-patches'));

@@ -82,6 +82,16 @@ CREATE TABLE IF NOT EXISTS post_tags (
 );
 CREATE INDEX IF NOT EXISTS post_tags_tag ON post_tags(tag, post_id DESC);
 INSERT OR IGNORE INTO post_tags (post_id, tag) SELECT id, tag FROM posts;
+-- An audio recording or PDF attached to a post. label is the file's original
+-- name, shown to people; filename is the random name it's stored under.
+CREATE TABLE IF NOT EXISTS post_files (
+  id       INTEGER PRIMARY KEY,
+  post_id  INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  kind     TEXT NOT NULL,          -- 'audio' | 'pdf'
+  label    TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS post_files_post ON post_files(post_id);
 `);
 
 module.exports = { db, DATA_DIR, UPLOAD_DIR };

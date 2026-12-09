@@ -5,7 +5,7 @@ const TAGS = require('./tags');
 const auth = require('./auth');
 const content = require('./content');
 const activity = require('./activity');
-const { upload, saveImages, deleteImage, MAX_MB } = require('./uploads');
+const { upload, postUpload, checkPostFiles, saveImages, saveFile, deleteImage, MAX_MB, MAX_FILE_MB } = require('./uploads');
 
 const router = express.Router();
 const TAG_SLUGS = new Set(TAGS.map((t) => t.slug));
@@ -30,7 +30,7 @@ function limit(name, max, windowMs) {
     const list = (hits.get(key) || []).filter((t) => now - t < windowMs);
     if (list.length >= max) {
       // HTML form fallback (not under /api): let the page show the message.
-      if (req.baseUrl !== '/api') {
+      if (!req.baseUrl.startsWith('/api')) {
         req.rateLimited = true;
         return next();
       }
@@ -58,6 +58,20 @@ function withUpload(field, maxCount) {
             : 'Upload failed.';
       res.status(400).json({ error: msg });
     });
+}
+
+// Post uploads: up to 4 pictures and 1 audio/PDF file.
+function withPostUpload(req, res, next) {
+  postUpload(req, res, (err) => {
+    if (!err) return next();
+    const msg =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? `Files must be under ${MAX_FILE_MB} MB (pictures under ${MAX_MB} MB).`
+        : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE'
+          ? 'You can attach up to 4 images and 1 audio or PDF file.'
+          : 'Upload failed.';
+    res.status(400).json({ error: msg });
+  });
 }
 
 const canModify = (user, ownerId) => !!user && (auth.isAdmin(user) || user.id === ownerId);
@@ -161,6 +175,16 @@ function imagesFor(postIds) {
 const MAX_TAGS = 3;
 const tagName = (slug) => (TAG_SLUGS.has(slug) ? content.raw(`tag.${slug}.name`) : slug);
 
+function filesFor(postIds) {
+  if (!postIds.length) return {};
+  const rows = db
+    .prepare(`SELECT post_id, filename, kind, label FROM post_files WHERE post_id IN (${postIds.map(() => '?').join(',')}) ORDER BY id`)
+    .all(...postIds);
+  const out = {};
+  for (const r of rows) (out[r.post_id] ||= []).push({ url: `/uploads/${r.filename}`, kind: r.kind, label: r.label });
+  return out;
+}
+
 function tagsFor(postIds) {
   if (!postIds.length) return {};
   const rows = db
@@ -213,7 +237,8 @@ function listPosts(req, res, tag) {
   const ids = page.map((p) => p.id);
   const imgs = imagesFor(ids);
   const tags = tagsFor(ids);
-  res.json({ posts: page.map((p) => ({ ...p, images: imgs[p.id] || [], tags: tags[p.id] || [] })), more });
+  const files = filesFor(ids);
+  res.json({ posts: page.map((p) => ({ ...p, images: imgs[p.id] || [], tags: tags[p.id] || [], files: files[p.id] || [] })), more });
 }
 
 router.get('/posts', (req, res) => listPosts(req, res, req.query.tag ? String(req.query.tag) : null));
@@ -234,10 +259,14 @@ function createPost(req, res, tags) {
   const subtitle = clean(req.body.subtitle, 200).replace(/\n+/g, ' ');
   const body = clean(req.body.body, 10000);
   if (!title) return res.status(400).json({ error: 'Please add a title.' });
-  if (!body && !(req.files || []).length) {
-    return res.status(400).json({ error: 'Write something or attach an image.' });
+  const images = req.files?.images || [];
+  const files = req.files?.file || [];
+  if (!body && !images.length && !files.length) {
+    return res.status(400).json({ error: 'Write something or attach an image or file.' });
   }
-  const names = saveImages(req.files);
+  checkPostFiles(images, files);
+  const names = saveImages(images);
+  const saved = files.map(saveFile);
   const { lastInsertRowid } = db
     .prepare('INSERT INTO posts (tag, user_id, title, subtitle, body) VALUES (?, ?, ?, ?, ?)')
     .run(tags[0], req.user.id, title, subtitle, body);
@@ -246,6 +275,8 @@ function createPost(req, res, tags) {
   tags.forEach((t) => addTag.run(id, t));
   const ins = db.prepare('INSERT INTO post_images (post_id, filename, sort) VALUES (?, ?, ?)');
   names.forEach((n, i) => ins.run(id, n, i));
+  const addFile = db.prepare('INSERT INTO post_files (post_id, filename, kind, label) VALUES (?, ?, ?, ?)');
+  saved.forEach((f) => addFile.run(id, f.name, f.kind, f.label));
   const where = tags.map(tagName);
   const list = where.length > 1 ? `${where.slice(0, -1).join(', ')} and ${where[where.length - 1]}` : where[0];
   activity.record('forum', 'post.create', `@${req.user.username} posted “${activity.short(title)}” in ${list} (post ${id}).`, {
@@ -254,7 +285,7 @@ function createPost(req, res, tags) {
   res.json({ id });
 }
 
-const postGuards = [auth.requireUser, limit('post', 10, 10 * 60 * 1000), withUpload('images', 4)];
+const postGuards = [auth.requireUser, limit('post', 10, 10 * 60 * 1000), withPostUpload];
 router.post('/posts', ...postGuards, (req, res) => createPost(req, res, chosenTags(req)));
 // Older address: the tag in the address is always one of the post's tags.
 router.post('/tags/:slug/posts', ...postGuards, (req, res) => {
@@ -273,6 +304,7 @@ router.get('/posts/:id', (req, res) => {
   post.tag_name = tagName(post.tag);
   post.tags = tagsFor([post.id])[post.id] || [];
   post.images = imagesFor([post.id])[post.id] || [];
+  post.files = filesFor([post.id])[post.id] || [];
   post.can_delete = canModify(req.user, post.user_id);
   const comments = db
     .prepare(
@@ -309,6 +341,7 @@ router.delete('/posts/:id', auth.requireUser, (req, res) => {
   }
   const files = [
     ...db.prepare('SELECT filename AS f FROM post_images WHERE post_id = ?').all(post.id),
+    ...db.prepare('SELECT filename AS f FROM post_files WHERE post_id = ?').all(post.id),
     ...db.prepare('SELECT image AS f FROM comments WHERE post_id = ? AND image IS NOT NULL').all(post.id),
   ];
   db.prepare('DELETE FROM posts WHERE id = ?').run(post.id);
@@ -357,6 +390,10 @@ router.delete('/comments/:id', auth.requireUser, (req, res) => {
   deleteImage(c.image);
   res.json({ ok: true });
 });
+
+// ---- Zine Creator drafts (server/zines.js) ----------------------------------
+
+router.use('/zines', require('./zines')({ limit, withUpload, clean }));
 
 // ---- reports & moderation -------------------------------------------------
 

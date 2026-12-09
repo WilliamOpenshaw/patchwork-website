@@ -110,6 +110,7 @@ Open the post and press **Delete** under the post or reply.
 
 - **Deleting a post also deletes all of its replies and pictures.**
 - **A post can be in up to 3 tags.** Deleting it removes it from all of them.
+- **Deleting a post also deletes its audio recording or PDF**, if it has one.
 - **Deleting can't be undone.** There's no bin to restore it from. If you
   might need it later (for example, to show the owner), describe it in your
   message to them before deleting it. Don't keep screenshots of members' posts.
@@ -170,7 +171,7 @@ Good to know:
 **Moderation → ✏️ Edit site content** lets you change the text and pictures on
 the home page, tags, Our Team, Patchy's Story, the glossary, the conditions
 page, the Community Guidelines, How To Make A Zine, the Patch Gallery, Share a
-patch and My patches pages, the log in page, the
+patch, My patches and Zine Creator pages, the log in page, the
 Instagram link, and the announcement bar at the top of every page.
 
 - Each box saves on its own, and the change appears on the site **straight away**.
@@ -333,6 +334,14 @@ get it from the nightly backup, but it isn't guaranteed.
 Open **History** on that box and press **Restore this version** on an earlier
 version, or press **Reset to original**.
 
+### Someone shared a recording or a PDF. How do I check it?
+
+Posts can have one audio recording (MP3, M4A, WAV, OGG or FLAC) or one PDF,
+up to 20 MB. The site checks that the file really is audio or a PDF, but it
+can't tell what's said or written inside. If one is reported, listen to it
+or open it on the post page before you decide, the same as you'd read a post.
+If you can't listen right now, leave the report open or ask another admin.
+
 ### The same post shows up in two tags. Is that a mistake?
 
 No. When members share a patch, they can pick up to 3 tags that fit, so one
@@ -340,13 +349,27 @@ post can appear in several tags. It's still one post with one set of replies.
 If it needs deleting, deleting it once removes it everywhere. The activity log
 lists all of its tags, for example "posted … in Writing and Audio".
 
+### What is the Zine Creator? Can I see members' drafts?
+
+The **Zine Creator** (`/zine-creator`, under **My Patches** in the menu) lets
+members make a digital zine on the site with words, shapes, stickers, washi
+tape and their own pictures. Drafts are private: **only the person who made a
+draft can see it**, and admins can't. When they press **Post to Patchwork**,
+each page becomes a picture (up to 4 pages) in an ordinary post, which you
+moderate like any other post. The post's text is filled in with the zine's
+words, so people using screen readers can follow it too.
+
+The stickers, frames, washi tape and buttons are the team's own art from the
+old site. Members' uploaded pictures go through the same checks as pictures
+on posts.
+
 ### Where are the Patch Gallery, Share a patch and My patches pages?
 
-They're in the menu: **Patch Gallery** (`/patch-gallery`) shows every post, and
-**My Patches** has **Share a patch** (`/share`) and **My patches** (`/my-patches`),
-which shows the posts of whoever is logged in. The old Softr addresses for
-these pages still work. You can change their headings and intro text in
-**Edit site content**.
+They're in the menu. **Patch Gallery** (`/patch-gallery`) shows every post.
+**My Patches** has **Share a patch** (`/share`), **My patches** (`/my-patches`),
+which shows the posts of whoever is logged in, and **Zine Creator**
+(`/zine-creator`). The old Softr addresses for these pages still work. You can
+change their headings and intro text in **Edit site content**.
 
 ### Where are the Community Guidelines? Can I change them?
 

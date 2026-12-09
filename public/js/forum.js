@@ -33,6 +33,29 @@
     );
   }
 
+  // Audio players and PDF links for a post's files.
+  function fileList(files) {
+    if (!files || !files.length) return null;
+    return el(
+      'div',
+      { class: 'post-files' },
+      files.map(function (f) {
+        if (f.kind === 'audio') {
+          return el('figure', { class: 'post-audio' }, [
+            el('figcaption', {}, [el('span', { 'aria-hidden': 'true', text: '🎧 ' }), f.label]),
+            el('audio', { controls: 'controls', preload: 'metadata', src: f.url }),
+            el('a', { href: f.url, download: f.label, class: 'small', text: 'Download the recording' }),
+          ]);
+        }
+        return el('p', { class: 'post-pdf' }, [
+          el('span', { 'aria-hidden': 'true', text: '📄 ' }),
+          el('a', { href: f.url, target: '_blank', rel: 'noopener', text: 'Open ' + f.label }),
+          el('span', { class: 'muted small', text: ' (PDF, opens in a new tab)' }),
+        ]);
+      })
+    );
+  }
+
   function byline(username, created) {
     return el('p', { class: 'byline' }, [
       el('span', { class: 'avatar small', 'aria-hidden': 'true', text: username[0].toUpperCase() }),
@@ -176,6 +199,8 @@
           el('p', { class: 'meta' }, [
             el('a', { href: href + '#comments', text: p.comment_count + (p.comment_count === 1 ? ' reply' : ' replies') }),
             p.images.length > 1 ? ' · ' + p.images.length + ' images' : '',
+            (p.files || []).some(function (f) { return f.kind === 'audio'; }) ? ' · 🎧 recording' : '',
+            (p.files || []).some(function (f) { return f.kind === 'pdf'; }) ? ' · 📄 PDF' : '',
           ]),
         ]),
       ]);
@@ -317,6 +342,7 @@
           tagChips(p.tags),
           el('div', { class: 'post-body', id: 'post-body' }, richText(p.body)),
           gallery(p.images),
+          fileList(p.files),
           el('div', { class: 'post-foot' }, [
             p.body
               ? el('button', { type: 'button', class: 'btn-listen', 'data-listen': '#post-body' }, [
