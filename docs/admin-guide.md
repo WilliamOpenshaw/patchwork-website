@@ -166,12 +166,16 @@ Good to know:
 - **You never see or choose their new password.**
 - Making the link and using it both show in the activity log.
 
+**If they can still log in** and just want a new password or username, they
+don't need you: they can change both on **Account settings** (`/account`).
+Pressing their username at the top of any page takes them there.
+
 ## Editing the site's words and pictures
 
 **Moderation → ✏️ Edit site content** lets you change the text and pictures on
 the home page, tags, Our Team, Patchy's Story, the glossary, the conditions
 page, the Community Guidelines, How To Make A Zine, the Patch Gallery, Share a
-patch, My patches and Zine Creator pages, the log in page, the
+patch, My patches, Zine Creator and Account settings pages, the log in page, the
 Instagram link, and the announcement bar at the top of every page.
 
 - Each box saves on its own, and the change appears on the site **straight away**.
@@ -313,6 +317,16 @@ not even by the site owner. If someone can't log in, make them a reset link.
 
 Find them in the **Members** list on the Moderation page and tell them their
 username. Usernames aren't secret: they show on every post.
+
+### Someone's username changed. Is that allowed?
+
+Yes. On **Account settings** (`/account`), members can change their username,
+using the same rules as signing up, up to 5 times a day. Their posts and
+replies move with them. The activity log keeps a note, for example
+"@oldname changed their username to @newname", so you can always tell who
+someone was. If someone picks a name that's unkind or pretends to be someone
+else, handle it like any other problem: talk to them, or suspend the account
+if you need to.
 
 ### Someone messaged me asking for a password reset. Should I make one?
 

@@ -43,6 +43,7 @@ function limit(name, max, windowMs) {
 }
 setInterval(() => hits.clear(), 60 * 60 * 1000).unref();
 
+const USERNAME_RULE = /^[A-Za-z0-9_.-]{3,24}$/;
 const clean = (s, max) => String(s ?? '').replace(/\r\n/g, '\n').trim().slice(0, max);
 
 function withUpload(field, maxCount) {
@@ -85,7 +86,7 @@ router.get('/me', (req, res) => res.json({ user: req.user }));
 function signup(req, res) {
   const username = clean(req.body.username, 40);
   const password = String(req.body.password || '');
-  if (!/^[A-Za-z0-9_.-]{3,24}$/.test(username)) {
+  if (!USERNAME_RULE.test(username)) {
     return { status: 400, error: 'Usernames are 3–24 characters: letters, numbers, _ . or -' };
   }
   if (password.length < 8) return { status: 400, error: 'Passwords need at least 8 characters.' };
@@ -154,6 +155,55 @@ router.post('/login', loginLimit, asJson(login));
 router.post('/logout', (req, res) => {
   if (req.user) activity.record('account', 'logout', `@${req.user.username} logged out.`, { user: req.user });
   auth.destroySession(req, res);
+  res.json({ ok: true });
+});
+
+// ---- account settings (the /account page) ---------------------------------
+
+const ROLE_WORDS = { member: 'Member', admin: 'Admin', super: 'Super user' };
+
+router.get('/account', auth.requireUser, (req, res) => {
+  const u = db.prepare('SELECT username, role, created_at FROM users WHERE id = ?').get(req.user.id);
+  const posts = db.prepare('SELECT COUNT(*) AS n FROM posts WHERE user_id = ?').get(req.user.id).n;
+  const replies = db.prepare('SELECT COUNT(*) AS n FROM comments WHERE user_id = ?').get(req.user.id).n;
+  res.json({ username: u.username, role: ROLE_WORDS[u.role] || u.role, created_at: u.created_at, posts, replies });
+});
+
+// Changing your username. Old posts move with you, since they belong to the
+// account, not the name.
+router.post('/account/username', auth.requireUser, limit('rename', 5, 24 * 60 * 60 * 1000), (req, res) => {
+  const username = clean(req.body.username, 40);
+  if (!USERNAME_RULE.test(username)) {
+    return res.status(400).json({ error: 'Usernames are 3–24 characters: letters, numbers, _ . or -' });
+  }
+  if (username === req.user.username) return res.json({ ok: true, username });
+  const taken = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  if (taken && taken.id !== req.user.id) return res.status(409).json({ error: 'That username is taken.' });
+  db.prepare('UPDATE users SET username = ? WHERE id = ?').run(username, req.user.id);
+  activity.record('account', 'username.change', `@${req.user.username} changed their username to @${username}.`, {
+    user: { id: req.user.id, username },
+  });
+  res.json({ ok: true, username });
+});
+
+// Changing your password: you type your current one first. Afterwards you're
+// logged out everywhere else, in case someone else knew the old one.
+router.post('/account/password', auth.requireUser, limit('password', 5, 15 * 60 * 1000), (req, res) => {
+  const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
+  if (!auth.checkPassword(String(req.body.current || ''), user.password_hash)) {
+    activity.record('account', 'password.failed', `@${req.user.username} typed the wrong current password while changing their password.`, {
+      user: req.user,
+    });
+    return res.status(400).json({ error: 'Your current password is not right. Please try again.' });
+  }
+  const password = String(req.body.password || '');
+  if (password.length < 8) return res.status(400).json({ error: 'New passwords need at least 8 characters.' });
+  if (password !== String(req.body.password2 || '')) {
+    return res.status(400).json({ error: "The two new passwords don't match. Please type them again." });
+  }
+  auth.setPassword(req.user.id, password);
+  auth.createSession(res, req, req.user.id);
+  activity.record('account', 'password.change', `@${req.user.username} changed their password.`, { user: req.user });
   res.json({ ok: true });
 });
 

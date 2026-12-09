@@ -257,6 +257,13 @@ input:not([type='checkbox']):not([type='file']), textarea {
 input[type='file'] { width: 100%; padding: 0.5rem; border: 1px dashed #d8ceb6; border-radius: 10px; background: #fff; }
 textarea { resize: vertical; }
 .form-error { color: #b3261e; font-weight: 600; min-height: 1.2em; margin: 0.75rem 0; }
+.form-ok { color: #2f7a2c; font-weight: 600; margin: 0 0 0.75rem; }
+.form-ok:empty { display: none; }
+.account-settings { max-width: 40rem; }
+.account-settings .card { margin-bottom: 1.25rem; }
+.account-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.25rem; margin: 0; }
+.account-facts dt { font-weight: 700; }
+.account-facts dd { margin: 0; overflow-wrap: anywhere; }
 .previews { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .previews img { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; }
 
