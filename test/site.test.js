@@ -780,3 +780,46 @@ test('the admin guide escapes text, and its links and commands still exist', asy
   }
   for (const [, file] of GUIDE_MD.matchAll(/`([\w/-]+\.md)`/g)) assert.ok(fs.existsSync(path.join(ROOT, file)), file);
 });
+
+// Last, because it changes the member account's password and name.
+test('members can change their username and password on the Account settings page', async () => {
+  const page = await get('/account');
+  assert.equal(page.status, 200);
+  assert.doesNotMatch(page.text, /\{\{/, 'no unfilled placeholders');
+  assert.match(page.text, /src="\/js\/account-settings\.js"/);
+  assert.match((await get('/login')).text, /src="\/js\/account\.js"/, 'log in page keeps its own script');
+  assert.equal((await get('/js/account.js')).text.includes('auth-form'), true, 'log in script is still the log in script');
+  assert.equal((await get('/api/account')).status, 401, 'needs a log in');
+
+  const acct = (await get('/api/account', { cookie: member })).json;
+  assert.equal(acct.username, 'testmember');
+  assert.equal(acct.role, 'Member');
+  assert.equal(typeof acct.posts, 'number');
+
+  const rename = (username, cookie = member) => call('POST', '/api/account/username', { cookie, body: { username } });
+  assert.equal((await rename('no spaces <b>')).status, 400, 'same rules as signing up');
+  assert.equal((await rename('TESTADMIN')).status, 409, 'taken, whatever the capitals');
+  assert.equal((await call('POST', '/api/account/username', { cookie: member, body: { username: 'x' }, noHeader: true })).status, 403);
+  const renamed = await rename('Tested.Member');
+  assert.equal(renamed.status, 200, renamed.text);
+  assert.equal((await get('/api/me', { cookie: member })).json.user.username, 'Tested.Member');
+  assert.ok((await get('/api/posts?mine=1', { cookie: member })).json.posts.every((p) => p.username === 'Tested.Member'), 'posts move with the account');
+
+  // (The `npm run reset-password` test set this account's password to terminal-pass-9.)
+  const change = (body, cookie = member) => call('POST', '/api/account/password', { cookie, body });
+  assert.equal((await change({ current: 'wrong-one-123', password: 'new-pass-word-1', password2: 'new-pass-word-1' })).status, 400, 'needs the current password');
+  assert.equal((await change({ current: 'terminal-pass-9', password: 'short', password2: 'short' })).status, 400, 'at least 8 characters');
+  assert.equal((await change({ current: 'terminal-pass-9', password: 'new-pass-word-1', password2: 'new-pass-word-2' })).status, 400, 'must match');
+  const done = await change({ current: 'terminal-pass-9', password: 'new-pass-word-1', password2: 'new-pass-word-1' });
+  assert.equal(done.status, 200, done.text);
+  const fresh = done.headers.get('set-cookie').split(';')[0];
+  assert.equal((await get('/api/me', { cookie: fresh })).json.user.username, 'Tested.Member', 'still logged in here');
+  assert.equal((await get('/api/me', { cookie: member })).json.user, null, 'logged out everywhere else');
+
+  const { events } = (await get('/api/admin/activity?category=account', { cookie: admin })).json;
+  assert.ok(events.some((e) => e.action === 'username.change' && /@testmember changed their username to @Tested\.Member/.test(e.summary)));
+  assert.ok(events.some((e) => e.action === 'password.change' && /@Tested\.Member changed their password/.test(e.summary)));
+  assert.ok(events.some((e) => e.action === 'password.failed'));
+  const all = JSON.stringify(events);
+  for (const secret of ['wrong-one-123', 'new-pass-word-1', 'terminal-pass-9']) assert.ok(!all.includes(secret), 'no passwords in the log');
+});

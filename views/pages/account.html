@@ -1,0 +1,47 @@
+<section class="page account-page">
+  <h1>{{c:account.title}}</h1>
+  <p class="lead">{{c:account.intro}}</p>
+  <p class="composer-guest card" id="account-guest" hidden>Please <a href="/login" data-next>log in</a> to see your account.</p>
+
+  <div id="account-settings" class="account-settings" hidden>
+    <div class="card">
+      <h2>Your account</h2>
+      <dl class="account-facts">
+        <dt>Username</dt>
+        <dd id="acct-username"></dd>
+        <dt>Account type</dt>
+        <dd id="acct-role"></dd>
+        <dt>Joined</dt>
+        <dd id="acct-joined"></dd>
+        <dt>Shared</dt>
+        <dd><a href="/my-patches" id="acct-posts"></a> · <span id="acct-replies"></span></dd>
+      </dl>
+    </div>
+
+    <form class="card" id="username-form">
+      <h2>Change your username</h2>
+      <p class="muted small" id="new-username-tip">Your posts and replies move to your new name. 3–24 characters: letters, numbers, _ . or -</p>
+      <label for="new-username">New username</label>
+      <input id="new-username" name="username" maxlength="24" autocomplete="username" required aria-describedby="new-username-tip">
+      <p class="form-error" role="alert"></p>
+      <p class="form-ok" role="status"></p>
+      <button class="btn-primary" type="submit">Save username</button>
+    </form>
+
+    <form class="card" id="password-form">
+      <h2>Change your password</h2>
+      <p class="muted small">After this, you'll stay logged in here and be logged out everywhere else.</p>
+      <input type="hidden" name="username" autocomplete="username" id="pw-username">
+      <label for="current-password">Current password</label>
+      <input id="current-password" name="current" type="password" autocomplete="current-password" required>
+      <label for="new-password">New password <span class="muted">(at least 8 characters)</span></label>
+      <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="new-password2">Type it again</label>
+      <input id="new-password2" name="password2" type="password" autocomplete="new-password" minlength="8" required>
+      <p class="form-error" role="alert"></p>
+      <p class="form-ok" role="status"></p>
+      <button class="btn-primary" type="submit">Save new password</button>
+    </form>
+    <p class="muted small">{{c:account.help}}</p>
+  </div>
+</section>

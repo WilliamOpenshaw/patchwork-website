@@ -216,7 +216,7 @@
     }
     if (pw.isAdmin(user)) area.append(el('a', { href: '/admin', text: 'Moderation' }));
     area.append(
-      el('span', { class: 'nav-user', text: '@' + user.username }),
+      el('a', { href: '/account', class: 'nav-user', 'aria-label': 'Account settings for @' + user.username, text: '@' + user.username }),
       el('button', {
         type: 'button',
         class: 'nav-logout',

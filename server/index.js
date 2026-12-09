@@ -194,6 +194,9 @@ app.get('/patch-gallery', (_req, res) =>
 app.get('/share', (_req, res) =>
   render(res, 'share', { title: content.raw('share.title'), active: 'patches', vars: { composer: composer({ heading: 'Your patch' }) }, scripts: ['forum'] })
 );
+app.get('/account', (_req, res) =>
+  render(res, 'account', { title: content.raw('account.title'), active: 'patches', scripts: ['account-settings'] })
+);
 app.get('/my-patches', (_req, res) => render(res, 'my-patches', { title: content.raw('mine.title'), active: 'patches', scripts: ['forum'] }));
 // Zine Creator: the drafts list, and one draft open in the editor.
 const zineCreator = (draftId) => (_req, res) =>

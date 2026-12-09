@@ -350,6 +350,12 @@ add('Zine Creator', '/zine-creator', 'zinecreator.intro', 'Intro text', 'longtex
 add('My patches', '/my-patches', 'mine.title', 'Heading', 'text', 'My Patches');
 add('My patches', '/my-patches', 'mine.intro', 'Intro text', 'longtext', 'Everything you have shared on Patchwork.');
 
+// Account settings
+add('Account settings', '/account', 'account.title', 'Heading', 'text', 'Account settings');
+add('Account settings', '/account', 'account.intro', 'Intro text', 'longtext', 'Manage your account.');
+add('Account settings', '/account', 'account.help', 'Help note at the bottom', 'longtext',
+  'Forgot your password, or something not working? Ask an admin. They can make you a link to choose a new password.');
+
 // Feedback
 add('Feedback', '/form', 'feedback.intro', 'Intro text', 'longtext', 'It will mean a lot if you could complete this super quick survey about our website!');
 add('Feedback', '/form', 'feedback.form_url', 'Google Form link', 'url',
