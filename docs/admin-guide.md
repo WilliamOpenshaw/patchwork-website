@@ -51,6 +51,8 @@ It opens `/admin`, which has:
 - **✏️ Edit site content**: change the words and pictures on the site.
 - **📋 Activity log**: what has happened on the site, and whether it's running well.
 - **📘 Admin guide**: this guide.
+- **🔄 Update the site**: only super users see this one. See
+  [Updating the site](#updating-the-site).
 
 On posts and replies around the forum, admins also get a **Delete** button on
 everyone's posts, not just their own.
@@ -81,6 +83,42 @@ A few things to know:
   reset link. That stops anyone from taking over a super user's account.
 - If you're not sure about making someone an admin, talk it over with the
   other super users first.
+
+### Updating the site
+
+When a pull request is merged on GitHub, the change doesn't reach the live
+site straight away. Super users can publish it from the website:
+**Moderation → 🔄 Update the site** (`/admin/update`).
+
+The page shows which version the site is running, and lists the changes
+waiting on GitHub, newest first. Press **Update site** and confirm. The site
+then:
+
+1. **Backs up** members, posts and pictures.
+2. **Downloads the new code** from GitHub.
+3. **Installs packages**, but only if the change needs new ones.
+4. **Runs its tests.**
+5. **Restarts** with the new code. The site is offline for about 10 seconds.
+
+Keep the page open to watch each step. When it says **All done**, reload any
+page that looks odd once (Cmd+Shift+R on a Mac, Ctrl+F5 on Windows).
+
+If anything goes wrong, the site puts the previous version back and keeps
+running as before, so members won't notice. The page says what happened, and
+**Technical details** shows the error to pass on to the owner.
+
+Every update shows in the activity log, for example "@sam started updating the
+site to version 1a2b3c4 (2 changes)", and then "New code is live" once the site
+is back.
+
+A few things to know:
+
+- **Only update with changes you're happy to publish.** Everything merged on
+  GitHub's main branch goes live together.
+- **Sometimes the button stays greyed out** and the page explains why, for
+  example someone changed code on the home computer. Those are jobs for the
+  owner. See [the FAQ](#the-update-page-says-it-cant-update-the-site-what-now).
+- **Pick a quiet moment** if you can, because the site restarts.
 
 ## Checking reports
 
@@ -254,7 +292,13 @@ Terminal, so only the owner does them:
 - **Resetting a password when no admin can log in:** `npm run reset-password`
 - **Checking the site's health from the computer:** `npm run log`
 - **Backups:** these run automatically every night, and the owner can restore one.
-- **Publishing code changes:** run the update script, after a pull request has been merged on GitHub.
+- **Publishing code changes when the website can't:** run the update script
+  (`sh scripts/update-site-mac.sh` on a Mac), after a pull request has been
+  merged on GitHub. Most of the time a super user can do this on the website
+  instead, with [Update the site](#updating-the-site). The website can only
+  do it when the site was started by auto-start (so it can restart itself),
+  the home computer's code folder is on the `main` branch, and nobody has
+  changed code files there by hand.
 - **Fixing the site when it's down.**
 - **Bringing over the posts from the old Softr site:** `npm run import-softr`.
   See "Bringing over the old Softr posts" below.
@@ -460,6 +504,29 @@ and each post says who originally shared it. Nobody can log in to it. You can
 moderate its posts like any other: delete one if the person who made it asks,
 or if it breaks the guidelines.
 
+### I merged a pull request. Why isn't it on the live site yet?
+
+Merging puts the change on GitHub, not on the site. A super user needs to
+publish it with **Moderation → 🔄 Update the site**. See
+[Updating the site](#updating-the-site). If you're not a super user, ask one,
+or the owner.
+
+### The update page says it can't update the site. What now?
+
+The page lists the reason. They're all things to fix on the home computer, so
+tell the owner what the page says:
+
+- **"on the branch … not main"** or **"changed code files"**: someone was
+  trying something out on the home computer. The owner finishes or undoes it.
+- **"wasn't started by auto-start"**: the site was started by hand, so it
+  can't restart itself. The owner runs the update script instead.
+- **"Couldn't reach GitHub"**: the internet may be down. Try again later.
+
+If an update started but **didn't finish**, the site put the previous version
+back and is still running as before. Copy the **Technical details** for the
+owner. If the site **didn't come back** after restarting, tell the owner
+straight away.
+
 ### Can I delete a member's account?
 
 No. Suspend it if needed and tell the owner.
@@ -508,4 +575,4 @@ to this guide.
 This guide lives in the project as `docs/admin-guide.md`, and the
 **Admin guide** page on the site shows the same file, so the two always match.
 To change it, edit that file and open a pull request (see `CONTRIBUTING.md`).
-The change appears on the site after the owner publishes it.
+The change appears on the site after a super user or the owner publishes it.

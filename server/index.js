@@ -297,6 +297,7 @@ app.get('/admin/guide', (req, res) => {
   render(res, 'admin-guide', { title: 'Admin guide', vars: { guide: guide.html({ fresh: DEV }) } });
 });
 app.get('/admin/activity', (_req, res) => render(res, 'admin-activity', { title: 'Activity log', scripts: ['activity'] }));
+app.get('/admin/update', (_req, res) => render(res, 'admin-update', { title: 'Update the site', scripts: ['admin-update'] }));
 
 app.get('/tag/:slug', (req, res, next) => {
   const found = TAGS.find((t) => t.slug === req.params.slug);

@@ -533,3 +533,24 @@ tr.low-uptime td:nth-child(2), tr.warn-row td { color: #b3261e; font-weight: var
 .zine-dialog { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 0; padding: 1.5rem; }
 .zine-dialog::backdrop { background: rgba(44, 42, 38, 0.45); }
 .zine-dialog-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
+
+/* ---------- admin: update the site ---------- */
+.update-status, .update-progress { margin-top: 1.5rem; }
+.update-status p { overflow-wrap: anywhere; }
+.update-commits, .update-problems { padding-left: 1.5rem; }
+.update-commits li, .update-problems li { margin-bottom: 0.35rem; overflow-wrap: anywhere; }
+.update-commits code { font-size: 0.9em; margin-right: 0.4rem; }
+.update-problems li { color: #b3261e; }
+.update-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+.update-progress h2 { margin-top: 0; color: var(--green-dark); }
+.update-steps { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.update-step { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; padding: 0.5rem 0.75rem; border-radius: 10px; background: var(--cream); border-left: 4px solid var(--line); }
+.update-step.done { border-left-color: #2f7a2c; }
+.update-step.running { border-left-color: var(--pink); }
+.update-step.failed { border-left-color: #b3261e; background: #fff4f1; }
+.update-step-state { font-size: 0.9rem; color: var(--ink-soft); }
+.update-step.failed .update-step-state { color: #b3261e; font-weight: var(--strong-weight); }
+.update-result { font-weight: var(--strong-weight); overflow-wrap: anywhere; }
+.update-result.ok { color: #2f7a2c; }
+.update-result.bad { color: #b3261e; }
+.update-progress pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; background: var(--cream); padding: 0.75rem; border-radius: 8px; font-size: 0.85rem; }

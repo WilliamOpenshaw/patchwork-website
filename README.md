@@ -154,6 +154,7 @@ This creates a scheduled task called **Patchwork** that runs `scripts/start-patc
 - only accepts connections from this computer and the tunnel (`HOST=127.0.0.1`)
 - restarts the site within about 5 seconds if it ever crashes
 - writes its output to `data/server.log`
+- lets super users update the site from the website (**Moderation → Update the site**), because the site knows it will be started again after it stops. If auto-start was set up before this was added, stop and start the task once (or log out and in) so it takes effect.
 
 | Do this | Command |
 | --- | --- |
@@ -328,8 +329,10 @@ Code changes go through GitHub pull requests that collaborators merge
 themselves once the automatic tests pass, whether the code is written by hand
 or with an AI assistant. See
 **[CONTRIBUTING.md](CONTRIBUTING.md)** for the step-by-step workflow, and
-[AGENTS.md](AGENTS.md) for the rules AI assistants follow. After merging, the
-owner publishes to the live site with:
+[AGENTS.md](AGENTS.md) for the rules AI assistants follow. After merging, a
+super user can publish to the live site from **Moderation → Update the site**
+(`/admin/update`; it needs the site to be running from auto-start, so it can
+restart itself). Or the owner publishes on the home computer with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\update-site.ps1

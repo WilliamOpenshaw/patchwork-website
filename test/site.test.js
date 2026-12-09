@@ -12,12 +12,41 @@ const ROOT = path.join(__dirname, '..');
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'patchwork-test-'));
 const PORT = 3100 + Math.floor(Math.random() * 800);
 const BASE = `http://127.0.0.1:${PORT}`;
+// A throwaway git project with its own pretend "GitHub" (a bare repo in a temp
+// folder), so the site-update checks never touch this project's real code.
+const UPDATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'patchwork-update-'));
+const UPDATE_REPO = path.join(UPDATE_DIR, 'site');
+const gitIn = (cwd, ...args) =>
+  execFileSync('git', ['-c', 'user.name=Patchwork Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
 const PNG = fs.readFileSync(path.join(ROOT, 'public', 'images', 'tags', 'artwork.png'));
 let server;
 
 before(async () => {
+  gitIn(UPDATE_DIR, 'init', '--quiet', '--bare', '--initial-branch=main', 'origin.git');
+  gitIn(UPDATE_DIR, 'clone', '--quiet', 'origin.git', 'site');
+  // Keep line endings as written (Windows git may turn \n into \r\n).
+  gitIn(UPDATE_REPO, 'config', 'core.autocrlf', 'false');
+  fs.writeFileSync(path.join(UPDATE_REPO, 'readme.txt'), 'version 1\n');
+  gitIn(UPDATE_REPO, 'switch', '--quiet', '-c', 'main');
+  gitIn(UPDATE_REPO, 'add', 'readme.txt');
+  gitIn(UPDATE_REPO, 'commit', '--quiet', '-m', 'First version');
+  gitIn(UPDATE_REPO, 'push', '--quiet', '-u', 'origin', 'main');
+
   server = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js')], {
-    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR, NODE_ENV: 'production' },
+    env: {
+      ...process.env,
+      PORT: String(PORT),
+      HOST: '127.0.0.1',
+      DATA_DIR,
+      NODE_ENV: 'production',
+      BACKUP_DIR: path.join(DATA_DIR, 'backups'),
+      PATCHWORK_UPDATE_REPO: UPDATE_REPO,
+      PATCHWORK_AUTOSTART: '',
+    },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((resolve, reject) => {
@@ -35,6 +64,7 @@ after(async () => {
   }
   // Windows can hold the database file for a moment after the server stops.
   fs.rmSync(DATA_DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  fs.rmSync(UPDATE_DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 // ---- helpers ---------------------------------------------------------------
@@ -77,12 +107,12 @@ function imageForm(field, fields = {}) {
   return form;
 }
 
-let admin, member;
+let admin, member, superUser;
 
 // ---- pages -----------------------------------------------------------------
 test('every page loads', async () => {
   for (const url of ['/', '/our-team', '/patchy-s-story', '/form', '/terminology', '/neurodivergent-conditions',
-    '/community-guidelines', '/how-to-make-a-zine', '/tag/artwork', '/login', '/signup', '/admin', '/admin/content', '/admin/activity']) {
+    '/community-guidelines', '/how-to-make-a-zine', '/tag/artwork', '/login', '/signup', '/admin', '/admin/content', '/admin/activity', '/admin/update']) {
     const res = await get(url);
     assert.equal(res.status, 200, url);
     assert.match(res.text, /<title>/, url);
@@ -704,7 +734,7 @@ test('`npm run reset-password` lists accounts and makes a reset link in Terminal
 });
 
 test('super users can change roles on the website, admins cannot', async () => {
-  const bossCookie = await signup('testsuper');
+  const bossCookie = (superUser = await signup('testsuper'));
   // (Sign-ups are rate limited, so reuse the account from the reset link test.)
   const login = await call('POST', '/api/login', { body: { username: 'forgetful', password: 'brand-new-pass-7' } });
   const helperCookie = login.headers.get('set-cookie').split(';')[0];
@@ -893,4 +923,218 @@ test('members can change their username and password on the Account settings pag
   assert.ok(events.some((e) => e.action === 'password.failed'));
   const all = JSON.stringify(events);
   for (const secret of ['wrong-one-123', 'new-pass-word-1', 'terminal-pass-9']) assert.ok(!all.includes(secret), 'no passwords in the log');
+});
+
+// ---- updating the site from GitHub (super users) ----------------------------
+test('only super users can update the site, and only with the site header', async () => {
+  const bossCookie = superUser; // @testsuper, made a super user in the roles test above
+
+  for (const cookie of [undefined, member, admin]) {
+    assert.equal((await get('/api/admin/update', { cookie })).status, 403);
+    assert.equal((await call('POST', '/api/admin/update/check', { cookie })).status, 403);
+    assert.equal((await call('POST', '/api/admin/update', { cookie })).status, 403);
+  }
+  const noHeader = await call('POST', '/api/admin/update', { cookie: bossCookie, noHeader: true });
+  assert.equal(noHeader.status, 403);
+  assert.match(noHeader.json.error, /Bad request origin/);
+
+  const page = await get('/admin/update', { cookie: bossCookie });
+  assert.equal(page.status, 200);
+  assert.match(page.text, /src="\/js\/admin-update\.js"/);
+  assert.match((await get('/admin')).text, /id="admin-update-link" hidden/, 'the link on /admin starts hidden');
+
+  const s = await get('/api/admin/update', { cookie: bossCookie });
+  assert.equal(s.status, 200);
+  assert.equal(s.json.version, gitIn(UPDATE_REPO, 'rev-parse', 'HEAD'));
+  assert.equal(s.json.canRestart, false, 'the test server was not started by auto-start');
+});
+
+test('site update shows waiting changes, and refuses a wrong branch, changed code and a site that cannot restart', async () => {
+  const boss = superUser;
+  const update = () => call('POST', '/api/admin/update', { cookie: boss });
+  const check = () => call('POST', '/api/admin/update/check', { cookie: boss });
+
+  let c = (await check()).json.check;
+  assert.equal(c.error, undefined);
+  assert.deepEqual(c.commits, [], 'nothing new yet');
+
+  // A pull request is merged on "GitHub".
+  const other = path.join(UPDATE_DIR, 'other');
+  gitIn(UPDATE_DIR, 'clone', '--quiet', 'origin.git', 'other');
+  gitIn(other, 'config', 'core.autocrlf', 'false');
+  fs.writeFileSync(path.join(other, 'readme.txt'), 'version 2\n');
+  gitIn(other, 'commit', '--quiet', '-am', 'Add a <b>new</b> thing (#99)');
+  gitIn(other, 'push', '--quiet', 'origin', 'main');
+  const head = gitIn(UPDATE_REPO, 'rev-parse', 'HEAD');
+
+  c = (await check()).json.check;
+  assert.equal(c.commits.length, 1);
+  assert.equal(c.commits[0].subject, 'Add a <b>new</b> thing (#99)');
+  assert.equal(c.target, gitIn(other, 'rev-parse', 'HEAD'));
+
+  // Wrong branch.
+  gitIn(UPDATE_REPO, 'switch', '--quiet', '-c', 'trying-something');
+  let res = await update();
+  assert.equal(res.status, 409);
+  assert.match(res.json.error, /on the branch "trying-something", not "main"/);
+  gitIn(UPDATE_REPO, 'switch', '--quiet', 'main');
+
+  // Changed code files.
+  fs.writeFileSync(path.join(UPDATE_REPO, 'readme.txt'), 'edited by hand\n');
+  res = await update();
+  assert.equal(res.status, 409);
+  assert.match(res.json.error, /changed code files/);
+  gitIn(UPDATE_REPO, 'checkout', '--', 'readme.txt');
+
+  // Clean and on main, but this server can't restart itself.
+  res = await update();
+  assert.equal(res.status, 409);
+  assert.match(res.json.error, /wasn't started by auto-start/);
+  assert.equal(res.json.job, null, 'no update started');
+
+  // Nothing was changed by any of that.
+  assert.equal(gitIn(UPDATE_REPO, 'rev-parse', 'HEAD'), head);
+  assert.equal(fs.readFileSync(path.join(UPDATE_REPO, 'readme.txt'), 'utf8'), 'version 1\n');
+  assert.equal(gitIn(UPDATE_REPO, 'status', '--porcelain'), '');
+});
+
+// The update steps themselves, with a pretend git and npm: no real update runs.
+const { createUpdater } = require('../server/update');
+const OLD = 'a'.repeat(40);
+const NEW = 'b'.repeat(40);
+function pretendSite(over = {}) {
+  const site = { branch: 'main', dirty: false, head: OLD, target: NEW, ancestor: true, packages: '', backupOk: true, testsOk: true, calls: [], records: [], restarts: 0, ...over };
+  const ok = (out = '') => ({ ok: true, code: 0, out });
+  const no = (out = 'failed') => ({ ok: false, code: 1, out });
+  const run = async (file, args) => {
+    site.calls.push([file, ...args]);
+    if (file !== 'git') {
+      if (args[0] === 'backup.js') return site.backupOk ? ok() : no('disk full');
+      if (args.includes('test')) return site.testsOk ? ok() : no('not ok 3 - something broke');
+      return ok(); // npm ci
+    }
+    switch (args[0]) {
+      case 'rev-parse':
+        return ok(args[1] === '--abbrev-ref' ? site.branch : args[1] === 'origin/main' ? site.target : site.head);
+      case 'status':
+        return ok(site.dirty ? ' M server/api.js' : '');
+      case 'fetch':
+        return ok();
+      case 'log':
+        return ok(site.head === site.target ? '' : `${site.target}\x1fAdd a thing (#15)`);
+      case 'merge-base':
+        return site.ancestor ? ok() : no();
+      case 'diff':
+        return ok(site.packages);
+      case 'merge':
+        site.head = args[3];
+        return ok();
+      case 'reset':
+        site.head = args[2];
+        return ok();
+    }
+    return no(`unexpected git ${args[0]}`);
+  };
+  site.updater = createUpdater({
+    repo: '/nowhere',
+    run,
+    record: (...a) => site.records.push(a),
+    restart: () => site.restarts++,
+    canRestart: () => over.canRestart ?? true,
+    npmCli: 'npmCli' in over ? over.npmCli : 'npm-cli.js',
+    node: 'node',
+    backupScript: 'backup.js',
+    restartDelay: 0,
+  });
+  return site;
+}
+async function finished(site) {
+  for (let i = 0; i < 200; i++) {
+    const s = await site.updater.status();
+    if (s.job && s.job.state !== 'running') {
+      await new Promise((r) => setTimeout(r, 5)); // let the restart timer run
+      return s.job;
+    }
+    await new Promise((r) => setImmediate(r));
+  }
+  throw new Error('the update never finished');
+}
+const sweeper = { username: 'sweeper"; rm -rf ~' };
+
+test('site update: backs up, fast-forwards, tests, then restarts', async () => {
+  const site = pretendSite({ packages: 'package-lock.json' });
+  assert.deepEqual(await site.updater.start(sweeper), { started: true });
+  const job = await finished(site);
+  assert.equal(job.state, 'restarting');
+  assert.deepEqual(job.steps.map((s) => s.status), ['done', 'done', 'done', 'done', 'done']);
+  assert.equal(site.restarts, 1);
+  assert.equal(site.head, NEW);
+
+  const order = site.calls.map((c) => c.slice(0, 3).join(' '));
+  const at = (prefix) => order.findIndex((c) => c.startsWith(prefix));
+  assert.ok(at('node backup.js') > -1 && at('node backup.js') < at('git merge --ff-only'), 'backup before downloading');
+  assert.ok(at('git merge --ff-only') < at('node npm-cli.js ci') && at('node npm-cli.js ci') < at('node npm-cli.js test'), 'install, then test');
+  assert.ok(site.calls.some((c) => c.join(' ') === `git merge --ff-only --quiet ${NEW}`), 'fast-forward only');
+  for (const c of site.calls) {
+    assert.ok(!c.some((a) => /--force|^-f$|push|--hard/.test(a)), `nothing forced: ${c.join(' ')}`);
+    assert.ok(!c.some((a) => a.includes('sweeper')), 'no user text in commands');
+  }
+  assert.deepEqual(site.records.map((r) => r[1]), ['update.start', 'update.done']);
+  assert.match(site.records[0][2], /@sweeper"; rm -rf ~ started updating the site to version bbbbbbb \(1 change\)/);
+  assert.match((await site.updater.start(sweeper)).error, /restarting/, 'no second update while restarting');
+});
+
+test('site update: failed tests put the previous version back, and the site keeps running', async () => {
+  const site = pretendSite({ testsOk: false, packages: 'package.json' });
+  await site.updater.start(sweeper);
+  const job = await finished(site);
+  assert.equal(job.state, 'failed');
+  assert.match(job.message, /tests failed\. The previous version was put back/);
+  assert.match(job.details, /something broke/);
+  assert.equal(site.head, OLD);
+  assert.ok(site.calls.some((c) => c.join(' ') === `git reset --keep ${OLD}`));
+  assert.equal(site.calls.filter((c) => c[2] === 'ci').length, 2, 'old packages installed again');
+  assert.equal(site.restarts, 0);
+  assert.deepEqual(site.records.map((r) => r[1]), ['update.start', 'update.failed']);
+  assert.equal(site.records[1][3].level, 'warning');
+});
+
+test('site update: a failed backup changes nothing', async () => {
+  const site = pretendSite({ backupOk: false });
+  await site.updater.start(sweeper);
+  const job = await finished(site);
+  assert.equal(job.state, 'failed');
+  assert.match(job.message, /backup failed, so nothing was changed/);
+  assert.deepEqual(job.steps.map((s) => s.status), ['failed', 'skipped', 'skipped', 'skipped', 'skipped']);
+  assert.ok(!site.calls.some((c) => c[1] === 'merge' || c[1] === 'reset'));
+  assert.equal(site.restarts, 0);
+});
+
+test('site update: refuses before changing anything', async () => {
+  const cases = [
+    [{ branch: 'trying-something' }, /branch "trying-something"/],
+    [{ dirty: true }, /changed code files/],
+    [{ canRestart: false }, /wasn't started by auto-start/],
+    [{ target: OLD }, /already up to date/],
+    [{ ancestor: false }, /can't simply move forward/],
+    [{ packages: 'package.json', npmCli: null }, /couldn't find npm/],
+  ];
+  for (const [over, message] of cases) {
+    const site = pretendSite(over);
+    const result = await site.updater.start(sweeper);
+    assert.match(result.error || '', message, JSON.stringify(over));
+    assert.ok(!site.calls.some((c) => ['merge', 'reset'].includes(c[1]) || c[1] === 'backup.js'), 'nothing ran');
+    assert.equal((await site.updater.status()).job, null);
+    assert.deepEqual(site.records, []);
+  }
+});
+
+test('auto-start tells the site it can restart itself after an update', () => {
+  // Windows: the scheduled task's restart loop sets this for the site.
+  const ps1 = fs.readFileSync(path.join(ROOT, 'scripts', 'start-patchwork.ps1'), 'utf8');
+  assert.match(ps1, /^\$env:PATCHWORK_AUTOSTART = '1'$/m);
+  // Mac: the LaunchAgent's label is how the site recognises it.
+  const mac = fs.readFileSync(path.join(ROOT, 'scripts', 'install-autostart-mac.sh'), 'utf8');
+  assert.match(mac, /^LABEL=com\.patchwork\.site$/m);
+  assert.match(fs.readFileSync(path.join(ROOT, 'server', 'update.js'), 'utf8'), /LAUNCHD_LABEL = 'com\.patchwork\.site'/);
 });

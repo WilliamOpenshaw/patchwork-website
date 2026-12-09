@@ -20,8 +20,9 @@ your computer ──push──▶ branch on GitHub ──pull request──▶ a
    **Checks** workflow). A green tick means they passed.
 3. When all the checks pass, **you merge it yourself**. No approval is needed.
    Ask someone to look first if you'd like a second opinion.
-4. The site owner publishes merged changes to the live site with the update
-   script. The live site runs on the owner's own computer, so every merged line
+4. A super user publishes merged changes to the live site with
+   **Moderation → Update the site** (`/admin/update`), or the owner runs the
+   update script on the home computer. Both do the same steps. The live site runs on the owner's own computer, so every merged line
    of code runs there.
 
 ## One-time setup

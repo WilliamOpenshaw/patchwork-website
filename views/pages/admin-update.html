@@ -1,0 +1,32 @@
+<section class="page page-narrow admin-update" id="update">
+  <p class="crumbs"><a href="/admin">← Moderation</a></p>
+  <h1>Update the site</h1>
+  <p class="muted" id="update-note">Loading…</p>
+
+  <div id="update-body" hidden>
+    <p>This brings the newest changes from GitHub (the <strong>main</strong> branch) to the live site. Pull requests land there when they're merged.</p>
+    <p>When you press <strong>Update site</strong>, the site first backs up members, posts and pictures. Then it downloads the new code and runs its tests. If anything goes wrong, the previous version is put back and nothing changes for members. If it all works, the site restarts, which takes about 10 seconds.</p>
+
+    <div class="card update-status" id="update-status" aria-live="polite">
+      <p id="update-version"></p>
+      <p id="update-summary"></p>
+      <ul class="update-commits" id="update-commits" hidden></ul>
+      <ul class="update-problems" id="update-problems" hidden></ul>
+      <div class="update-actions">
+        <button type="button" class="btn-primary" id="update-go" disabled>Update site</button>
+        <button type="button" class="btn-secondary" id="update-check">Check again</button>
+      </div>
+      <p class="form-error" id="update-error" role="alert"></p>
+    </div>
+
+    <section class="card update-progress" id="update-progress" aria-labelledby="update-progress-title" hidden>
+      <h2 id="update-progress-title">Progress</h2>
+      <ol class="update-steps" id="update-steps"></ol>
+      <p class="update-result" id="update-result" role="status"></p>
+      <details id="update-details-box" hidden>
+        <summary>Technical details</summary>
+        <pre id="update-details"></pre>
+      </details>
+    </section>
+  </div>
+</section>
