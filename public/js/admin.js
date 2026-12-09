@@ -16,6 +16,8 @@
       ? 'Review reported content and manage members. As a super user, you can also change who is an admin.'
       : 'Review reported content and manage members.';
     body.hidden = false;
+    var updateLink = document.getElementById('admin-update-link');
+    if (updateLink) updateLink.hidden = !isSuper;
 
     var r = await pw.api('/api/admin/reports');
     var box = document.getElementById('reports');

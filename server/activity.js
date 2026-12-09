@@ -193,6 +193,14 @@ function started({ port }) {
   });
 }
 
+// Called after a site update from the website (server/update.js): records a
+// clean stop, then exits so auto-start starts the site again with the new code.
+function restartForUpdate() {
+  record('site', 'stop', 'The site stopped to restart with the new code.');
+  stopRun('stopped');
+  process.exit(0);
+}
+
 function prune() {
   try {
     db.prepare(`DELETE FROM activity WHERE at < datetime('now', ?)`).run(`-${KEEP_ACTIVITY_DAYS} days`);
@@ -391,4 +399,4 @@ function runs(limit = 20) {
     .all(limit);
 }
 
-module.exports = { record, short, started, visit, events, status, visits, uptimeDays, runs, CATEGORIES, localDay };
+module.exports = { record, short, started, restartForUpdate, visit, events, status, visits, uptimeDays, runs, CATEGORIES, localDay };

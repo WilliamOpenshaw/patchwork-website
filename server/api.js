@@ -5,6 +5,7 @@ const TAGS = require('./tags');
 const auth = require('./auth');
 const content = require('./content');
 const activity = require('./activity');
+const { createUpdater } = require('./update');
 const { upload, postUpload, checkPostFiles, saveImages, saveFile, deleteImage, MAX_MB, MAX_FILE_MB } = require('./uploads');
 
 const router = express.Router();
@@ -582,6 +583,30 @@ router.post('/admin/users/:id/role', auth.requireSuper, limit('role', 30, 60 * 6
     });
   }
   res.json({ ok: true, role });
+});
+
+// ---- updating the site from GitHub (super users) ----------------------------
+// See server/update.js. PATCHWORK_UPDATE_REPO lets the tests point this at a
+// throwaway git folder instead of the site's own code.
+const updater = createUpdater({
+  repo: process.env.PATCHWORK_UPDATE_REPO || undefined,
+  record: activity.record,
+  restart: activity.restartForUpdate,
+});
+
+router.get('/admin/update', auth.requireSuper, async (_req, res) => {
+  res.json(await updater.status());
+});
+
+router.post('/admin/update/check', auth.requireSuper, limit('update-check', 30, 60 * 60 * 1000), async (_req, res) => {
+  await updater.refresh();
+  res.json(await updater.status());
+});
+
+router.post('/admin/update', auth.requireSuper, limit('update', 5, 60 * 60 * 1000), async (req, res) => {
+  const result = await updater.start(req.user);
+  if (result.error) return res.status(409).json({ error: result.error, ...(await updater.status()) });
+  res.json(await updater.status());
 });
 
 // ---- site content editor (admins) ------------------------------------------
