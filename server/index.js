@@ -11,6 +11,7 @@ const content = require('./content');
 const activity = require('./activity');
 const guide = require('./guide');
 const { inline } = require('./markup');
+const i18n = require('./i18n');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -77,12 +78,21 @@ function view(name) {
 // Fill placeholders in one pass (so inserted text is never re-scanned):
 //   {{name}}       a value from `vars` (inserted as-is, so escape user data first)
 //   {{c:some.key}} editable site content (see server/content.js)
-const fill = (tpl, vars) =>
-  tpl.replace(/\{\{(c:[\w.-]+|\w+)\}\}/g, (_, k) => (k.startsWith('c:') ? content.html(k.slice(2)) : (vars[k] ?? '')));
+//   {{t:Words}}    fixed words, translated (see server/i18n.js)
+//   {{ta:Words}}   the same as plain text, for attributes and <option>s
+const fill = (tpl, vars, lang = 'en') =>
+  tpl.replace(/\{\{(c:[\w.-]+|ta?:[^{}]+?|\w+)\}\}/g, (_, k) => {
+    if (k.startsWith('c:')) return content.html(k.slice(2), lang);
+    if (k.startsWith('t:')) return i18n.t(k.slice(2), lang);
+    if (k.startsWith('ta:')) return esc(i18n.ta(k.slice(3), lang));
+    return vars[k] ?? '';
+  });
 
-function announcement() {
+function announcement(lang) {
   const text = content.raw('site.announcement').trim();
-  return text ? `  <div class="announcement" role="status"><p>${inline(text)}</p></div>` : '';
+  if (!text) return '';
+  const zh = content.raw('zh:site.announcement').trim();
+  return `  <div class="announcement" role="status"><p>${i18n.combine(lang, inline(text), zh ? inline(zh) : null)}</p></div>`;
 }
 
 // Pages counted in the visit statistics. Admin pages aren't counted, and every
@@ -94,54 +104,69 @@ function countVisit(req, status) {
   else if (status === 404) activity.visit(req, '(page not found)');
 }
 
+// `title` and `vars` can be functions of the visitor's language.
 function render(res, page, { title, active = '', vars = {}, scripts = [], status = 200 }) {
   countVisit(res.req, status);
-  const body = fill(view(`pages/${page}.html`), vars);
+  const lang = i18n.langOf(res.req);
+  if (typeof title === 'function') title = title(lang);
+  if (typeof vars === 'function') vars = vars(lang);
+  const body = fill(view(`pages/${page}.html`), vars, lang);
   const html = fill(view('layout.html'), {
     title: esc(title ? `${title} · Patchwork` : 'Patchwork'),
+    lang,
+    htmlLang: i18n.htmlLang(lang),
     content: body,
     active,
-    announcement: announcement(),
+    announcement: announcement(lang),
     scripts: scripts.map((s) => `<script src="/js/${s}.js" defer></script>`).join('\n'),
-  }).replace(new RegExp(`data-nav="${active}"`, 'g'), `data-nav="${active}" aria-current="page"`);
+  }, lang).replace(new RegExp(`data-nav="${active}"`, 'g'), `data-nav="${active}" aria-current="page"`);
   res.status(status).type('html').send(html);
 }
 
-// Tag name/description/picture, with any admin edits applied.
-const tagInfo = (t) => ({
-  slug: t.slug,
-  name: content.raw(`tag.${t.slug}.name`),
-  description: content.raw(`tag.${t.slug}.description`),
-  image: content.raw(`tag.${t.slug}.image`),
-});
+// Tag name/description/picture, with any admin edits applied. `name` and
+// `description` are plain text in the visitor's language; `nameHtml` and
+// `descriptionHtml` are ready for the page (both languages marked up).
+const tagInfo = (t, lang = 'en') => {
+  const k = (f) => `tag.${t.slug}.${f}`;
+  return {
+    slug: t.slug,
+    name: content.text(k('name'), lang),
+    description: content.text(k('description'), lang),
+    nameHtml: content.html(k('name'), lang),
+    descriptionHtml: content.html(k('description'), lang),
+    // Searching finds a tag by its English or Chinese words, whichever is shown.
+    search: [k('name'), k('description')].map((f) => content.text(f, 'both')).join(' '),
+    image: content.raw(k('image')),
+  };
+};
 
-const tagCards = () =>
-  TAGS.map(tagInfo)
+const tagCards = (lang) =>
+  TAGS.map((t) => tagInfo(t, lang))
     .map(
       (t) => `
-      <a class="tag-card" href="/tag/${t.slug}" data-search="${esc((t.name + ' ' + t.description).toLowerCase())}">
+      <a class="tag-card" href="/tag/${t.slug}" data-search="${esc(t.search.toLowerCase())}">
         <img src="${esc(t.image)}" alt="" loading="lazy" width="800" height="565">
         <div class="tag-card-body">
-          <h3>${esc(t.name)}</h3>
-          <p>${esc(t.description)}</p>
+          <h3>${t.nameHtml}</h3>
+          <p>${t.descriptionHtml}</p>
         </div>
       </a>`
     )
     .join('');
 
 // The tag boxes on the posting form. `checked` is the tag to tick to start with.
-const tagChoices = (checked) =>
-  TAGS.map(tagInfo)
+const tagChoices = (checked, lang = 'en') =>
+  TAGS.map((t) => tagInfo(t, lang))
     .map(
       (t) => `
-        <label class="tag-choice"><input type="checkbox" name="tags" value="${t.slug}"${t.slug === checked ? ' checked' : ''}> ${esc(t.name)}</label>`
+        <label class="tag-choice"><input type="checkbox" name="tags" value="${t.slug}"${t.slug === checked ? ' checked' : ''}> ${t.nameHtml}</label>`
     )
     .join('');
 
-const tagOptions = () => TAGS.map(tagInfo).map((t) => `<option value="${t.slug}">${esc(t.name)}</option>`).join('');
+const tagOptions = (lang) => TAGS.map((t) => tagInfo(t, lang)).map((t) => `<option value="${t.slug}">${esc(t.name)}</option>`).join('');
 
 // The posting form, used on tag pages and on /share.
-const composer = ({ heading, checked = null }) => `
+const composer = ({ heading, checked = null, lang = 'en' }) => `
   <div class="card composer" id="composer">
     <p class="composer-guest" hidden>Want to share a patch? <a href="/login" data-next>Log in</a> or <a href="/signup" data-next>sign up</a>.</p>
     <form id="post-form" hidden>
@@ -155,7 +180,7 @@ const composer = ({ heading, checked = null }) => `
       <label for="post-body">Your words <span class="muted">(optional if you add images)</span></label>
       <textarea id="post-body" name="body" rows="5" maxlength="10000"></textarea>
       <fieldset class="tag-choices">
-        <legend>Tags <span class="muted">(pick 1 to 3)</span></legend>${tagChoices(checked)}
+        <legend>Tags <span class="muted">(pick 1 to 3)</span></legend>${tagChoices(checked, lang)}
       </fieldset>
       <label for="post-images">Images <span class="muted">(up to 4 · JPG, PNG, GIF or WebP)</span></label>
       <input id="post-images" name="images" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
@@ -168,6 +193,9 @@ const composer = ({ heading, checked = null }) => `
     </form>
   </div>`;
 
+// A content field as a page title, in the visitor's language.
+const ct = (key) => (lang) => content.text(key, lang);
+
 // Google Forms pages only embed properly with ?embedded=true.
 function formEmbed() {
   const u = new URL(content.raw('feedback.form_url'));
@@ -175,35 +203,35 @@ function formEmbed() {
   return esc(u.toString());
 }
 
-app.get('/', (_req, res) => render(res, 'home', { active: 'home', vars: { tagCards: tagCards() }, scripts: ['home'] }));
-app.get('/our-team', (_req, res) => render(res, 'our-team', { title: 'Our Team', active: 'team' }));
-app.get('/patchy-s-story', (_req, res) => render(res, 'patchy', { title: content.raw('patchy.title'), active: 'team' }));
-app.get('/form', (_req, res) => render(res, 'feedback', { title: 'Feedback', active: 'feedback', vars: { formEmbed: formEmbed() } }));
-app.get('/terminology', (_req, res) => render(res, 'terminology', { title: content.raw('terms.title'), active: 'resources' }));
+app.get('/', (_req, res) => render(res, 'home', { active: 'home', vars: (lang) => ({ tagCards: tagCards(lang) }), scripts: ['home'] }));
+app.get('/our-team', (_req, res) => render(res, 'our-team', { title: (lang) => i18n.ta('Our Team', lang), active: 'team' }));
+app.get('/patchy-s-story', (_req, res) => render(res, 'patchy', { title: ct('patchy.title'), active: 'team' }));
+app.get('/form', (_req, res) => render(res, 'feedback', { title: (lang) => i18n.ta('Feedback', lang), active: 'feedback', vars: { formEmbed: formEmbed() } }));
+app.get('/terminology', (_req, res) => render(res, 'terminology', { title: ct('terms.title'), active: 'resources' }));
 app.get('/neurodivergent-conditions', (_req, res) =>
-  render(res, 'conditions', { title: content.raw('conditions.title'), active: 'resources' })
+  render(res, 'conditions', { title: ct('conditions.title'), active: 'resources' })
 );
 app.get('/community-guidelines', (_req, res) =>
-  render(res, 'guidelines', { title: content.raw('guidelines.title'), active: 'resources' })
+  render(res, 'guidelines', { title: ct('guidelines.title'), active: 'resources' })
 );
 app.get('/communityguidelines', (_req, res) => res.redirect(301, '/community-guidelines')); // old Softr address
-app.get('/how-to-make-a-zine', (_req, res) => render(res, 'how-to-zine', { title: content.raw('zine.title'), active: 'resources' }));
+app.get('/how-to-make-a-zine', (_req, res) => render(res, 'how-to-zine', { title: ct('zine.title'), active: 'resources' }));
 app.get('/patch-gallery', (_req, res) =>
-  render(res, 'gallery', { title: content.raw('gallery.title'), active: 'gallery', vars: { tagOptions: tagOptions() }, scripts: ['forum'] })
+  render(res, 'gallery', { title: ct('gallery.title'), active: 'gallery', vars: (lang) => ({ tagOptions: tagOptions(lang) }), scripts: ['forum'] })
 );
 app.get('/share', (_req, res) =>
-  render(res, 'share', { title: content.raw('share.title'), active: 'patches', vars: { composer: composer({ heading: 'Your patch' }) }, scripts: ['forum'] })
+  render(res, 'share', { title: ct('share.title'), active: 'patches', vars: (lang) => ({ composer: composer({ heading: 'Your patch', lang }) }), scripts: ['forum'] })
 );
 app.get('/account', (_req, res) =>
-  render(res, 'account', { title: content.raw('account.title'), active: 'patches', scripts: ['account-settings'] })
+  render(res, 'account', { title: ct('account.title'), active: 'patches', scripts: ['account-settings'] })
 );
-app.get('/my-patches', (_req, res) => render(res, 'my-patches', { title: content.raw('mine.title'), active: 'patches', scripts: ['forum'] }));
+app.get('/my-patches', (_req, res) => render(res, 'my-patches', { title: ct('mine.title'), active: 'patches', scripts: ['forum'] }));
 // Zine Creator: the drafts list, and one draft open in the editor.
 const zineCreator = (draftId) => (_req, res) =>
   render(res, 'zine-creator', {
-    title: content.raw('zinecreator.title'),
+    title: ct('zinecreator.title'),
     active: 'patches',
-    vars: { draftId, tagChoices: tagChoices(null) },
+    vars: (lang) => ({ draftId, tagChoices: tagChoices(null, lang) }),
     scripts: ['zine'],
   });
 app.get('/zine-creator', zineCreator(''));
@@ -302,17 +330,18 @@ app.get('/admin/update', (_req, res) => render(res, 'admin-update', { title: 'Up
 app.get('/tag/:slug', (req, res, next) => {
   const found = TAGS.find((t) => t.slug === req.params.slug);
   if (!found) return next();
-  const tag = tagInfo(found);
+  const tag = tagInfo(found, i18n.langOf(req));
   render(res, 'tag', {
     title: tag.name,
     active: 'home',
-    vars: {
+    vars: (lang) => ({
       slug: tag.slug,
-      name: esc(tag.name),
-      description: esc(tag.description),
+      name: tag.nameHtml,
+      description: tag.descriptionHtml,
       image: esc(tag.image),
-      composer: composer({ heading: `Share a patch in ${tag.name}`, checked: tag.slug }),
-    },
+      // The form's heading stays English, like the rest of the form.
+      composer: composer({ heading: `Share a patch in ${content.raw(`tag.${tag.slug}.name`)}`, checked: tag.slug, lang }),
+    }),
     scripts: ['forum'],
   });
 });

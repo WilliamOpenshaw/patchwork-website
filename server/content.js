@@ -6,6 +6,7 @@
 const { db } = require('./db');
 const TAGS = require('./tags');
 const { esc, inline, rich, safeImage } = require('./markup');
+const i18n = require('./i18n');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS content (
@@ -33,7 +34,7 @@ const LISTEN_ICON =
 const TYPES = {
   text: { max: 300, render: (v) => esc(v) },
   longtext: { max: 1000, render: (v) => esc(v) },
-  rich: { max: 60000, render: (v) => rich(v) },
+  rich: { max: 60000, render: (v, o = {}) => rich(v, o) },
   image: {
     max: 300,
     validate: (v) => (safeImage(v) ? null : 'Pictures must be uploaded here or come from the site’s own images.'),
@@ -62,20 +63,20 @@ const TYPES = {
   // "Term: definition", one per line.
   glossary: {
     max: 20000,
-    render: (v) =>
+    render: (v, o = {}) =>
       lines(v)
         .map((l) => {
           const i = l.indexOf(':');
           const term = i > 0 ? l.slice(0, i) : l;
           const def = i > 0 ? l.slice(i + 1) : '';
-          return `<div><dt>${inline(term.trim())}</dt><dd>${inline(def.trim())}</dd></div>`;
+          return `<div${o.attr || ''}><dt>${inline(term.trim())}</dt><dd>${inline(def.trim())}</dd></div>`;
         })
         .join('\n'),
   },
   // "# Title" starts a new card; the rest is rich text.
   cards: {
     max: 100000,
-    render: (v) => {
+    render: (v, o = {}) => {
       const cards = [];
       let cur = null;
       for (const l of String(v).replace(/\r\n/g, '\n').split('\n')) {
@@ -85,10 +86,10 @@ const TYPES = {
       }
       return cards
         .map((c, i) => {
-          const id = `card-${i + 1}`;
-          return `<article class="condition card" id="${id}">
-  <header><h2>${inline(c.title)}</h2><button type="button" class="btn-listen" data-listen="#${id} .condition-body">${LISTEN_ICON}Listen</button></header>
-  <div class="condition-body">${rich(c.body.join('\n'))}</div>
+          const id = `${o.idPrefix || ''}card-${i + 1}`;
+          return `<article class="condition card" id="${id}"${o.attr || ''}>
+  <header><h2>${inline(c.title)}</h2><button type="button" class="btn-listen" data-listen="#${id} .condition-body">${LISTEN_ICON}${esc(o.listen || 'Listen')}</button></header>
+  <div class="condition-body">${rich(c.body.join('\n'), o)}</div>
 </article>`;
         })
         .join('\n');
@@ -113,7 +114,7 @@ const add = (group, page, key, label, type, def, help) => FIELDS.push({ group, p
 add('Whole site', '/', 'site.announcement', 'Announcement bar', 'longtext', '',
   'Shown at the top of every page. Leave empty to hide it. Good for events or maintenance notices.');
 add('Whole site', '/', 'site.tagline', 'Footer tagline', 'text', 'Different Patches, Beautiful together.');
-add('Whole site', '/', 'site.instagram', 'Instagram link', 'instagram', 'https://www.instagram.com/patchwork.neuro/',
+add('Whole site', '/', 'site.instagram', 'Instagram link', 'instagram', 'https://www.instagram.com/patchwork.community/',
   'Shown as “Our Instagram” in the Resources menu and at the bottom of every page.');
 
 // Log in
@@ -362,6 +363,26 @@ add('Feedback', '/form', 'feedback.form_url', 'Google Form link', 'url',
   'https://docs.google.com/forms/d/e/1FAIpQLScgXznZutwOsnM3G2mWAUJtR3Z_3d3RqbXSWcMZyKUTZtfq-g/viewform',
   'Paste the form’s “Send → link” address. It is embedded on the Feedback page.');
 
+// Chinese (Traditional, Taiwan) versions. Every field with words in it gets a
+// twin named "zh:<key>" right after it in the editor. An empty Chinese field
+// means "show the English" on the Chinese version of the site.
+// How each type sits in a page, which decides how English and Chinese combine:
+// inline text goes in a <span>, blocks in a <div>, and lists (glossary terms,
+// condition cards) mark each item with its language instead.
+const KIND = { text: 'inline', longtext: 'inline', rich: 'block', glossary: 'items', cards: 'items' };
+for (let i = FIELDS.length - 1; i >= 0; i--) {
+  const f = FIELDS[i];
+  if (!KIND[f.type]) continue;
+  FIELDS.splice(i + 1, 0, {
+    ...f,
+    key: `zh:${f.key}`,
+    label: `${f.label} · 中文`,
+    default: i18n.ZH_CONTENT[f.key] || '',
+    lang: i18n.ZH,
+    help: `Chinese (Traditional, Taiwan) version, shown when someone picks 中文 at the top of the page. Leave it empty to show the English there.${f.help ? ` ${f.help}` : ''}`,
+  });
+}
+
 const BY_KEY = new Map(FIELDS.map((f) => [f.key, f]));
 
 // ---------------------------------------------------------------------------
@@ -376,12 +397,34 @@ function raw(key) {
   return row ? row.value : f.default;
 }
 
-// HTML for a field, ready to drop into a page.
-function html(key) {
+// The Chinese wording for a field, or null if there isn't any.
+function zhRaw(key) {
+  if (!BY_KEY.has(`zh:${key}`)) return null;
+  const v = raw(`zh:${key}`);
+  return v.trim() ? v : null;
+}
+
+// HTML for a field, ready to drop into a page, in the visitor's language
+// ('en', 'zh' or 'both'; see server/i18n.js).
+function html(key, lang = 'en') {
   const f = BY_KEY.get(key);
   if (!f) return '';
-  return TYPES[f.type].render(raw(key));
+  const T = TYPES[f.type];
+  // Words that belong to the page around the field (Listen buttons).
+  const opts = { listen: i18n.ta('Listen', lang) };
+  const en = T.render(raw(key), opts);
+  if (lang === 'en' || !KIND[f.type]) return en;
+  const zh = zhRaw(key);
+  const zhOpts = { ...opts, more: i18n.UI['Show more details'] };
+  if (KIND[f.type] === 'items') {
+    if (lang === 'zh') return zh ? T.render(zh, zhOpts) : T.render(raw(key), { ...opts, attr: ' lang="en"' });
+    return zh ? `${en}\n${T.render(zh, { ...zhOpts, attr: ` lang="${i18n.ZH}"`, idPrefix: 'zh-' })}` : en;
+  }
+  return i18n.combine(lang, en, zh ? T.render(zh, zhOpts) : null, KIND[f.type] === 'block');
 }
+
+// A field as plain text in the visitor's language (page titles, menus).
+const text = (key, lang = 'en') => i18n.plain(lang, raw(key), zhRaw(key));
 
 function validate(key, value) {
   const f = BY_KEY.get(key);
@@ -427,6 +470,7 @@ function list() {
       label: f.label,
       type: f.type,
       help: f.help || '',
+      lang: f.lang || null,
       max: TYPES[f.type].max,
       value: r ? r.value : f.default,
       default: f.default,
@@ -456,4 +500,4 @@ function preview(key, value) {
   return f ? TYPES[f.type].render(value) : '';
 }
 
-module.exports = { FIELDS, BY_KEY, raw, html, validate, set, reset, list, history, historyEntry, preview };
+module.exports = { FIELDS, BY_KEY, raw, html, text, validate, set, reset, list, history, historyEntry, preview };

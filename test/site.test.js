@@ -134,7 +134,7 @@ test('pages show the original content', async () => {
   for (const url of ['/community-guidelines', '/how-to-make-a-zine']) {
     assert.doesNotMatch((await get(url)).text, /\{\{/, `no unfilled placeholders on ${url}`);
   }
-  assert.match(home, /<a href="https:\/\/www\.instagram\.com\/patchwork\.neuro\/" rel="noopener">Our Instagram<\/a>/, 'Instagram link');
+  assert.match(home, /<a href="https:\/\/www\.instagram\.com\/patchwork\.community\/" rel="noopener">Our Instagram<\/a>/, 'Instagram link');
   assert.doesNotMatch(home, /\{\{/, 'no unfilled placeholders');
 });
 
@@ -422,6 +422,90 @@ test('content edits show on the site, are escaped, and can be undone', async () 
   assert.equal(history.json.history.length, 2);
 });
 
+// ---- languages ---------------------------------------------------------------
+const zhPage = (url) => get(url, { cookie: 'pw-lang=zh' }).then((r) => r.text);
+const bothPage = (url) => get(url, { cookie: 'pw-lang=both' }).then((r) => r.text);
+
+test('pages are English unless another language is picked', async () => {
+  for (const cookie of [undefined, 'pw-lang=fr', 'pw-lang=zh%22%3E']) {
+    const home = (await get('/', { cookie })).text;
+    assert.match(home, /<html lang="en" data-lang="en">/, String(cookie));
+    assert.match(home, /<h1 class="banner-title">Hello!<\/h1>/);
+    assert.doesNotMatch(home, /class="tr"/);
+  }
+  // The language picker is on every page, labelled in both languages.
+  assert.match((await get('/our-team')).text, /<label class="a11y-label" for="pref-lang">Language · 語言<\/label>/);
+});
+
+test('中文: the site in Traditional Chinese, with English where there is no translation yet', async () => {
+  const home = await zhPage('/');
+  assert.match(home, /<html lang="zh-Hant-TW" data-lang="zh">/);
+  assert.match(home, /<h1 class="banner-title">你好！<\/h1>/);
+  assert.match(home, /<h2>我們的標籤<\/h2>/);
+  assert.match(home, /<h3>藝術作品<\/h3>/);
+  assert.match(home, /data-nav="home" aria-current="page">[\s\S]*?<\/svg>首頁<\/a>/, 'menu');
+  assert.match(home, /<option value="normal">一般<\/option>/, 'preferences bar');
+  assert.match(home, /<p>不同的布塊，一起美麗。<\/p>/, 'footer tagline');
+  // Searching tags works in either language.
+  assert.match(home, /data-search="artwork [^"]*藝術作品/);
+  assert.match(await zhPage('/neurodivergent-conditions'), /<title>神經多樣狀況 · Patchwork<\/title>/);
+  assert.match(await zhPage('/tag/artwork'), /<h1>藝術作品<\/h1>/);
+  // Not translated yet: shown in English, marked as English for screen readers.
+  const team = await zhPage('/our-team');
+  assert.match(team, /<span lang="en">Meet our team!<\/span>/);
+  assert.match(await zhPage('/neurodivergent-conditions'), /<article class="condition card" id="card-1" lang="en">/);
+  for (const url of ['/', '/our-team', '/terminology', '/neurodivergent-conditions', '/patchy-s-story', '/tag/artwork', '/share']) {
+    assert.doesNotMatch(await zhPage(url), /\{\{/, `no unfilled placeholders on ${url}`);
+  }
+});
+
+test('English + 中文: Chinese shown under the English', async () => {
+  const home = await bothPage('/');
+  assert.match(home, /<html lang="en" data-lang="both">/);
+  assert.match(home, /<h1 class="banner-title">Hello!<span lang="zh-Hant-TW" class="tr">你好！<\/span><\/h1>/);
+  assert.match(home, /<\/svg>Home<span lang="zh-Hant-TW" class="tr">首頁<\/span><\/a>/);
+  assert.match(home, /<div id="mission" class="mission"><p>Patchwork is[^<]*<\/p><div lang="zh-Hant-TW" class="tr"><p>Patchwork 是一個/);
+  assert.match(home, /<option value="bold">Bold · 粗體<\/option>/);
+  assert.match(await bothPage('/neurodivergent-conditions'), /<title>Neurodivergent Conditions · 神經多樣狀況 · Patchwork<\/title>/);
+  // No Chinese yet: just the English, once.
+  assert.equal((await bothPage('/our-team')).match(/Meet our team!/g).length, 1);
+  assert.doesNotMatch(await bothPage('/our-team'), /<h1>[^<]*<span/);
+});
+
+test('admins can write and change the Chinese in the content editor', async () => {
+  const fields = (await get('/api/admin/content', { cookie: admin })).json.fields;
+  const i = fields.findIndex((f) => f.key === 'team.title');
+  assert.equal(fields[i + 1].key, 'zh:team.title', 'the Chinese box comes right after the English one');
+  assert.equal(fields[i + 1].lang, 'zh-Hant-TW');
+  assert.equal(fields.find((f) => f.key === 'zh:home.banner_title').default, '你好！');
+  assert.ok(!fields.some((f) => f.key === 'zh:home.banner_image' || f.key === 'zh:team.members'), 'pictures and names have no Chinese box');
+
+  const key = '/api/admin/content/zh%3Ateam.title';
+  assert.equal((await call('PUT', key, { cookie: admin, body: { value: '認識<b>我們</b>的團隊！' } })).status, 200);
+  assert.match(await zhPage('/our-team'), /<h1[^>]*>認識&lt;b&gt;我們&lt;\/b&gt;的團隊！<\/h1>/);
+  assert.match(await bothPage('/our-team'), /Meet our team!<span lang="zh-Hant-TW" class="tr">認識&lt;b&gt;我們/);
+  // Empty means "show the English".
+  await call('PUT', key, { cookie: admin, body: { value: '' } });
+  assert.match(await zhPage('/our-team'), /<span lang="en">Meet our team!<\/span>/);
+  await call('DELETE', key, { cookie: admin });
+  assert.equal((await call('PUT', key, { cookie: member, body: { value: 'x' } })).status, 403);
+});
+
+test('every fixed word in the pages has a Chinese version', () => {
+  const { UI } = require('../server/i18n');
+  const views = [path.join(ROOT, 'views', 'layout.html'), ...fs.readdirSync(path.join(ROOT, 'views', 'pages')).map((f) => path.join(ROOT, 'views', 'pages', f))];
+  const used = new Set();
+  for (const file of views) for (const m of fs.readFileSync(file, 'utf8').matchAll(/\{\{ta?:([^{}]+?)\}\}/g)) used.add(m[1]);
+  assert.ok(used.size > 20);
+  for (const word of used) assert.ok(UI[word], `server/i18n.js has Chinese for “${word}”`);
+});
+
+test('Neurodivergent Conditions keeps the original site’s colors', async () => {
+  assert.match((await get('/neurodivergent-conditions')).text, /<section class="page page-narrow conditions-page">/);
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'style.css'), 'utf8');
+  for (let n = 2; n <= 8; n++) assert.match(css, new RegExp(`\\.conditions-page \\.condition:nth-of-type\\(8n \\+ ${n}\\) \\{ --tone-line`));
+});
+
 test('announcement bar formats text and drops unsafe links', async () => {
   const key = '/api/admin/content/site.announcement';
   await call('PUT', key, { cookie: admin, body: { value: '**Meetup** [info](https://example.com) [bad](javascript:alert(1))' } });
@@ -477,6 +561,7 @@ test('menu folds up when the account links make the header too wide (2x text)', 
   const bySelector = { '.menu-toggle': node(), '.header-inner': header, '.nav-dropdown': node() };
   const document = {
     documentElement: {
+      dataset: { lang: 'en' },
       classList: {
         remove: (c) => rootClasses.delete(c),
         toggle: (c, on) => (on ? rootClasses.add(c) : rootClasses.delete(c)),

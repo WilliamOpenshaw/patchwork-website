@@ -15,17 +15,19 @@
   --white: #fffdf8;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(44, 42, 38, 0.08), 0 4px 14px rgba(44, 42, 38, 0.06);
-  --heading: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Chinese (Traditional) characters come from these, after the chosen font. */
+  --cjk: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --heading: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, var(--cjk);
+  --body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, var(--cjk);
   --body-weight: 400;
   --strong-weight: 700;
 }
 
 /* Reading preferences (set by the bar under the menu). */
 html { font-size: calc(100% * var(--text-scale)); }
-html[data-font='atkinson'] { --body: 'Atkinson Hyperlegible Next', sans-serif; --heading: var(--body); }
-html[data-font='lexend'] { --body: 'Lexend', sans-serif; --heading: var(--body); }
-html[data-font='dyslexic'] { --body: 'OpenDyslexic', sans-serif; --heading: var(--body); }
+html[data-font='atkinson'] { --body: 'Atkinson Hyperlegible Next', var(--cjk); --heading: var(--body); }
+html[data-font='lexend'] { --body: 'Lexend', var(--cjk); --heading: var(--body); }
+html[data-font='dyslexic'] { --body: 'OpenDyslexic', var(--cjk); --heading: var(--body); }
 html[data-weight='medium'] { --body-weight: 500; }
 html[data-weight='bold'] { --body-weight: 700; --strong-weight: 800; }
 
@@ -237,6 +239,23 @@ svg .fill { fill: currentColor; stroke: none; }
 .condition > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--line); padding-bottom: 0.75rem; margin-bottom: 1rem; }
 .condition h2 { margin: 0; color: var(--green-dark); font-size: 1.5rem; }
 .condition h3 { font-size: 1.05rem; margin-top: 1rem; }
+/* Neurodivergent Conditions: each condition has its own color, as on the
+   original Softr site (a colored stripe down the left and a soft gradient
+   behind the name, on a butter-yellow card). Colors follow the order of the
+   conditions and repeat after 8. */
+.conditions-page .condition { --tone-line: oklch(0.823 0.12 346.018); --tone-a: oklch(0.948 0.028 342.258); --tone-b: oklch(0.941 0.03 12.58);
+  background: var(--butter); border-left: 8px solid var(--tone-line); padding: 0; overflow: hidden; }
+.conditions-page .condition:nth-of-type(8n + 2) { --tone-line: oklch(0.809 0.105 251.813); --tone-a: oklch(0.932 0.032 255.585); --tone-b: oklch(0.956 0.045 203.388); }
+.conditions-page .condition:nth-of-type(8n + 3) { --tone-line: oklch(0.827 0.119 306.383); --tone-a: oklch(0.946 0.033 307.174); --tone-b: oklch(0.943 0.029 294.588); }
+.conditions-page .condition:nth-of-type(8n + 4) { --tone-line: oklch(0.871 0.15 154.449); --tone-a: oklch(0.962 0.044 156.743); --tone-b: oklch(0.95 0.052 163.051); }
+.conditions-page .condition:nth-of-type(8n + 5) { --tone-line: oklch(0.879 0.169 91.605); --tone-a: oklch(0.962 0.059 95.617); --tone-b: oklch(0.973 0.071 103.193); }
+.conditions-page .condition:nth-of-type(8n + 6) { --tone-line: oklch(0.808 0.114 19.571); --tone-a: oklch(0.936 0.032 17.717); --tone-b: oklch(0.954 0.038 75.164); }
+.conditions-page .condition:nth-of-type(8n + 7) { --tone-line: oklch(0.785 0.115 274.713); --tone-a: oklch(0.93 0.034 272.788); --tone-b: oklch(0.946 0.033 307.174); }
+.conditions-page .condition:nth-of-type(8n + 8) { --tone-line: oklch(0.855 0.138 181.071); --tone-a: oklch(0.953 0.051 180.801); --tone-b: oklch(0.956 0.045 203.388); }
+.conditions-page .condition > header { background: linear-gradient(to right, var(--tone-a), var(--tone-b)); border-bottom: 0; margin: 0; padding: 1.1rem 1.5rem; }
+.conditions-page .condition-body { padding: 0.5rem 1.5rem 1.5rem; }
+.conditions-page .checks li::before { color: var(--pink); }
+.conditions-page summary { background: var(--sky); }
 .checks { list-style: none; padding: 0; }
 .checks li { padding-left: 1.6rem; position: relative; margin-bottom: 0.3rem; }
 .checks li::before { content: '✓'; position: absolute; left: 0; color: #3c8a3a; font-weight: 700; }
@@ -244,6 +263,7 @@ details { margin-top: 1rem; }
 summary { cursor: pointer; font-weight: 600; color: var(--green-dark); display: inline-block; padding: 0.4rem 0.9rem; border-radius: 8px; background: var(--butter); }
 details[open] summary { margin-bottom: 0.5rem; }
 details[open] summary::after { content: ' (show less)'; font-weight: 400; }
+details[open] summary:lang(zh)::after { content: '（收起）'; }
 
 .form-frame { padding: 0; overflow: hidden; }
 .form-frame iframe { border: 0; display: block; }
@@ -554,3 +574,19 @@ tr.low-uptime td:nth-child(2), tr.warn-row td { color: #b3261e; font-weight: var
 .update-result.ok { color: #2f7a2c; }
 .update-result.bad { color: #b3261e; }
 .update-progress pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; background: var(--cream); padding: 0.75rem; border-radius: 8px; font-size: 0.85rem; }
+
+/* ---------- languages ----------
+   "English + 中文": the Chinese (.tr) sits under the English. In the menu and
+   the preferences bar it is smaller, so the bar doesn't get too tall. */
+.tr { display: block; margin-top: 0.15em; }
+.site-nav .tr, .a11y-label .tr, .dropdown-menu .tr, .site-footer .tr { font-size: 0.8em; font-weight: 400; margin-top: 0; }
+.site-footer a .tr { display: inline; margin-left: 0.3em; }
+/* In the menu bar the Chinese sits beside the English (the items are flex
+   rows, where Chinese could otherwise shrink to one character wide). */
+.site-nav > a > .tr, .nav-dropdown > button > .tr { flex-shrink: 0; opacity: 0.85; }
+.tag-choice .tr { display: inline; margin-left: 0.3em; }
+.tag-card .tr { font-size: 0.92em; }
+:lang(zh) { line-break: strict; }
+/* Chinese headings: share the characters evenly between lines, so one
+   doesn't end up alone on the last line. */
+h1:lang(zh), h2:lang(zh), h3:lang(zh), .tr:lang(zh) { text-wrap: balance; }

@@ -38,7 +38,7 @@ function inline(text) {
 }
 
 // Rich text: paragraphs, headings, lists, pictures, highlights, "show more".
-function rich(src) {
+function rich(src, { more = 'Show more details' } = {}) {
   const lines = String(src ?? '').replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let para = [];
@@ -67,7 +67,7 @@ function rich(src) {
     } else if (t === '[more]') {
       flush();
       if (!inMore) {
-        out.push('<details><summary>Show more details</summary>');
+        out.push(`<details><summary>${esc(more)}</summary>`);
         inMore = true;
       }
     } else if ((m = t.match(/^##\s+(.+)/))) {
