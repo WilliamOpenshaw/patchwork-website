@@ -63,11 +63,17 @@ function findNpmCli() {
 // The site can only restart itself if something starts it again when it
 // stops: the Mac LaunchAgent (KeepAlive) or the Windows "Patchwork" task's
 // restart loop (scripts/start-patchwork.ps1 sets PATCHWORK_AUTOSTART=1). Never under `npm run dev`, which restarts as files change.
-function autoStarted() {
-  if (process.execArgv.some((a) => a.startsWith('--watch'))) return false;
-  if (process.env.PATCHWORK_AUTOSTART === '1') return true;
-  return process.platform === 'darwin' && process.env.XPC_SERVICE_NAME === LAUNCHD_LABEL;
+function autoStarted(env = process.env, platform = process.platform) {
+  if (process.execArgv.some((a) => /^--watch(-path)?(=|$)/.test(a))) return false; // not --watch-kill-signal etc.
+  if (env.PATCHWORK_AUTOSTART === '1') return true;
+  return platform === 'darwin' && env.XPC_SERVICE_NAME === LAUNCHD_LABEL;
 }
+
+// How the update runs the tests: like they would run in Terminal. Not on the
+// live port, and without the markers that say "this is the auto-start
+// service" (macOS gives XPC_SERVICE_NAME to everything the LaunchAgent
+// starts), or the tests' own copy of the site would think it can restart.
+const TEST_ENV = { PORT: '', HOST: '', NODE_ENV: '', PATCHWORK_AUTOSTART: '', XPC_SERVICE_NAME: '' };
 
 // npm runs package scripts such as "node --test" through a shell, which looks
 // for `node` on PATH. Background services (the Mac LaunchAgent) start with a
@@ -120,9 +126,9 @@ function createUpdater(opts = {}) {
   const npm = (args, timeout) =>
     run(node, npmCli ? [npmCli, ...args] : args, {
       timeout,
-      // Run the tests like they would run in Terminal, not on the live port,
-      // and make sure npm's scripts ("node --test") find this same Node.
-      env: { PORT: '', HOST: '', NODE_ENV: '', ...nodeOnPath(node) },
+      // Run the tests like they would run in Terminal (TEST_ENV), and make
+      // sure npm's scripts ("node --test") find this same Node.
+      env: { ...TEST_ENV, ...nodeOnPath(node) },
     });
 
   async function runningVersion() {
@@ -304,4 +310,4 @@ function createUpdater(opts = {}) {
   return { status, refresh, start, STEPS };
 }
 
-module.exports = { createUpdater, autoStarted, findNpmCli, execRunner, nodeOnPath, SHA };
+module.exports = { createUpdater, autoStarted, findNpmCli, execRunner, nodeOnPath, TEST_ENV, LAUNCHD_LABEL, SHA };
