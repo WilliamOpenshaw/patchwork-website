@@ -171,7 +171,7 @@ const tagChoices = (checked, lang = 'en') =>
   TAGS.map((t) => tagInfo(t, lang))
     .map(
       (t) => `
-        <label class="tag-choice"><input type="checkbox" name="tags" value="${t.slug}"${t.slug === checked ? ' checked' : ''}> ${t.nameHtml}</label>`
+        <label class="tag-choice"><input type="checkbox" name="tags" value="${t.slug}"${t.slug === checked ? ' checked' : ''}> <span>${t.nameHtml}</span></label>`
     )
     .join('');
 

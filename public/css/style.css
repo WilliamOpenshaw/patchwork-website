@@ -122,9 +122,16 @@ svg .fill { fill: currentColor; stroke: none; }
 .a11y-bar select { width: min(12.5rem, 90vw); height: 2.5rem; border: 0; border-radius: 8px; background: var(--butter); padding: 0 0.75rem; font-size: 0.8rem; box-shadow: var(--shadow); cursor: pointer; }
 
 @media (max-width: 600px) {
-  .a11y-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.6rem 1rem; }
+  /* Columns are measured in text size (rem), so there are two side by side
+     at normal size and one at 1.5x and 2x, where the words need the room. */
+  .a11y-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.6rem; padding: 0.6rem 1rem; }
   .a11y-group:first-child { grid-column: 1 / -1; }
   .segmented, .a11y-bar select { width: 100%; }
+  /* Fixed-size padding, so 2x text gets the room instead of the padding. */
+  .a11y-inner { padding: 0.6rem 12px; }
+  .a11y-bar select { padding: 0 6px; }
+  /* OpenDyslexic is much wider than the other fonts: one column. */
+  html[data-font='dyslexic'] .a11y-inner { grid-template-columns: 1fr; }
 }
 
 /* ---------- shared bits ---------- */
@@ -133,7 +140,11 @@ svg .fill { fill: currentColor; stroke: none; }
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   border-radius: 10px; text-decoration: none; cursor: pointer; font-weight: 600; border: 0;
 }
-.btn-pink { background: var(--pink); color: var(--green-dark); font-size: 1.1rem; padding: 0 2rem; min-height: 3.5rem; }
+.btn-pink { background: var(--pink); color: var(--green-dark); font-size: 1.1rem; padding: 0.4rem min(2rem, 6vw); min-height: 3.5rem; }
+/* Buttons never get wider than the screen, and in English + 中文 the Chinese
+   goes on its own line under the English instead of being squeezed beside it. */
+.btn-pink, .btn-primary, .btn-secondary { flex-wrap: wrap; max-width: 100%; text-align: center; }
+.btn-pink > .tr, .btn-primary > .tr, .btn-secondary > .tr { flex-basis: 100%; margin-top: 0; }
 .btn-pink:hover { opacity: 0.9; color: var(--green-dark); }
 .btn-primary { background: var(--green-dark); color: #fff; padding: 0.7rem 1.5rem; }
 .btn-primary:hover { background: #3c6b38; }
@@ -454,6 +465,12 @@ tr.low-uptime td:nth-child(2), tr.warn-row td { color: #b3261e; font-weight: var
 .format-help td { padding: 0.35rem 0.6rem; }
 .format-help code, .field pre { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
 .format-help code { background: var(--cream); padding: 0.1rem 0.35rem; border-radius: 4px; }
+.format-help code { overflow-wrap: anywhere; }
+/* On phones, each row shows the code with what it does underneath. */
+@media (max-width: 600px) {
+  .format-help tr, .format-help td { display: block; }
+  .format-help td:first-child { border-bottom: 0; padding-bottom: 0; }
+}
 .editor-layout { display: grid; grid-template-columns: minmax(180px, 230px) 1fr; gap: 1.5rem; align-items: start; }
 .editor-nav { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 0.15rem; max-height: calc(100vh - 100px); overflow-y: auto; }
 .editor-nav a { text-decoration: none; padding: 0.4rem 0.6rem; border-radius: 8px; color: var(--ink); font-size: 0.9rem; display: flex; justify-content: space-between; gap: 0.5rem; }
@@ -590,7 +607,7 @@ tr.low-uptime td:nth-child(2), tr.warn-row td { color: #b3261e; font-weight: var
 /* In the menu bar the Chinese sits beside the English (the items are flex
    rows, where Chinese could otherwise shrink to one character wide). */
 .site-nav > a > .tr, .nav-dropdown > button > .tr { flex-shrink: 0; opacity: 0.85; }
-.tag-choice .tr { display: inline; margin-left: 0.3em; }
+.tag-choice .tr { display: inline; margin-left: 0.3em; white-space: nowrap; }
 .tag-card .tr { font-size: 0.92em; }
 :lang(zh) { line-break: strict; }
 /* Chinese headings: share the characters evenly between lines, so one

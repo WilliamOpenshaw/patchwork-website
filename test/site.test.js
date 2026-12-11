@@ -513,6 +513,25 @@ test('pages ask for scripts and styles with a version mark, so visitors get new 
   assert.match(css.text, /--tone-line/);
 });
 
+test('phones at 2x: preferences, buttons, tag choices and the formatting help fit the screen', async () => {
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'style.css'), 'utf8');
+  // Preferences bar: columns sized in text units (one column at 1.5x and 2x), one column for OpenDyslexic.
+  assert.match(css, /\.a11y-inner \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 9rem\), 1fr\)\)/);
+  assert.match(css, /html\[data-font='dyslexic'\] \.a11y-inner \{ grid-template-columns: 1fr; \}/);
+  // Short font names, so they fit a phone at 2x.
+  const home = (await get('/')).text;
+  assert.match(home, /<option value="standard">Standard<\/option>/);
+  assert.match(home, /<option value="atkinson">Atkinson<\/option>/);
+  assert.match(await bothPage('/'), /<option value="standard">Standard · 標準字體<\/option>/);
+  // English + 中文 inside buttons: Chinese on its own line, never squeezed beside the English.
+  assert.match(css, /\.btn-pink > \.tr, \.btn-primary > \.tr, \.btn-secondary > \.tr \{ flex-basis: 100%;/);
+  assert.match(await bothPage('/'), /<a class="btn-pink" href="\/terminology">Our Terminology<span lang="zh-Hant-TW" class="tr">我們的用語說明<\/span><\/a>/);
+  // Tag choices: the name (both languages) is one piece of text beside the checkbox.
+  assert.match(await bothPage('/share'), /<input type="checkbox" name="tags" value="artwork"> <span>Artwork<span lang="zh-Hant-TW" class="tr">藝術作品<\/span><\/span><\/label>/);
+  // Formatting help stacks on phones.
+  assert.match(css, /\.format-help tr, \.format-help td \{ display: block; \}/);
+});
+
 test('the menu bar folds up instead of squashing the logo', () => {
   const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'style.css'), 'utf8');
   assert.match(css, /^\.brand, \.site-nav > a, \.nav-dropdown, \.account \{ flex-shrink: 0; \}$/m);

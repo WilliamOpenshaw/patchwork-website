@@ -94,7 +94,7 @@ const UI = {
   Normal: '一般',
   Medium: '中等',
   Bold: '粗體',
-  'Standard sans-serif': '標準字體',
+  Standard: '標準字體',
   Listen: '朗讀',
   'Listen to Glossary': '朗讀用語說明',
   'Back to Home': '回到首頁',
