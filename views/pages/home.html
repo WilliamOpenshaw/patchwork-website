@@ -3,9 +3,9 @@
   <h1 class="banner-title">{{c:home.banner_title}}</h1>
   <p class="banner-sub">{{c:home.banner_sub}}</p>
   <form class="tag-search" role="search" id="tag-search-form">
-    <label class="visually-hidden" for="tag-search">Search tags</label>
+    <label class="visually-hidden" for="tag-search">{{t:Search tags}}</label>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="tag-search" type="search" placeholder="Try “art”, “advice” or “sensory”" autocomplete="off">
+    <input id="tag-search" type="search" placeholder="{{ta:Try “art”, “advice” or “sensory”}}" autocomplete="off">
   </form>
 </section>
 
@@ -22,7 +22,7 @@
     <div class="accent-rule" aria-hidden="true"></div>
     <div id="mission" class="mission">{{c:home.mission}}</div>
     <button type="button" class="btn-listen" data-listen="#mission">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>Listen
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>{{ta:Listen}}
     </button>
   </div>
 </section>
@@ -64,5 +64,5 @@
   <div class="tag-grid" id="tag-grid">
 {{tagCards}}
   </div>
-  <p class="empty-note" id="no-tags" hidden>No tags match that search.</p>
+  <p class="empty-note" id="no-tags" hidden>{{t:No tags match that search.}}</p>
 </section>

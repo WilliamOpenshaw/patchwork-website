@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{htmlLang}}" data-lang="{{lang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
   {{scripts}}
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">{{t:Skip to content}}</a>
 
   <header class="site-header">
     <div class="header-inner">
@@ -23,42 +23,42 @@
 
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        <span>Menu</span>
+        <span>{{t:Menu}}</span>
       </button>
 
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <a href="/" data-nav="home">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>{{t:Home}}</a>
         <a href="/patch-gallery" data-nav="gallery">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Patch Gallery</a>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>{{t:Patch Gallery}}</a>
         <div class="nav-dropdown" data-nav="patches">
           <button type="button" aria-expanded="false" aria-haspopup="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>My Patches
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{t:My Patches}}
             <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="dropdown-menu">
-            <a href="/share">Share a patch</a>
-            <a href="/my-patches">My patches</a>
-            <a href="/zine-creator">Zine Creator</a>
-            <a href="/account">Account settings</a>
+            <a href="/share">{{t:Share a patch}}</a>
+            <a href="/my-patches">{{t:My patches}}</a>
+            <a href="/zine-creator">{{t:Zine Creator}}</a>
+            <a href="/account">{{t:Account settings}}</a>
           </div>
         </div>
         <a href="/our-team" data-nav="team">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 9.5-4.9M17 13l2 2 4-4"/></svg>Our Team</a>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 9.5-4.9M17 13l2 2 4-4"/></svg>{{t:Our Team}}</a>
         <a href="/form" data-nav="feedback">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Feedback</a>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>{{t:Feedback}}</a>
         <div class="nav-dropdown" data-nav="resources">
           <button type="button" aria-expanded="false" aria-haspopup="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Resources
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>{{t:Resources}}
             <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="dropdown-menu">
-            <a href="/terminology">Our Terminology</a>
-            <a href="/neurodivergent-conditions">Neurodivergent Conditions</a>
-            <a href="/patchy-s-story">Patchy's Story</a>
-            <a href="/how-to-make-a-zine">How To Make A Zine</a>
-            <a href="/community-guidelines">Community Guidelines</a>
-            <a href="{{c:site.instagram}}" rel="noopener">Our Instagram</a>
+            <a href="/terminology">{{t:Our Terminology}}</a>
+            <a href="/neurodivergent-conditions">{{t:Neurodivergent Conditions}}</a>
+            <a href="/patchy-s-story">{{t:Patchy's Story}}</a>
+            <a href="/how-to-make-a-zine">{{t:How To Make A Zine}}</a>
+            <a href="/community-guidelines">{{t:Community Guidelines}}</a>
+            <a href="{{c:site.instagram}}" rel="noopener">{{t:Our Instagram}}</a>
           </div>
         </div>
         <div class="account" id="account-area"></div>
@@ -67,10 +67,10 @@
   </header>
 
 {{announcement}}
-  <div class="a11y-bar" role="region" aria-label="Reading preferences">
+  <div class="a11y-bar" role="region" aria-label="{{ta:Reading preferences}}">
     <div class="a11y-inner">
       <div class="a11y-group">
-        <span class="a11y-label" id="size-label">Text Size</span>
+        <span class="a11y-label" id="size-label">{{t:Text Size}}</span>
         <div class="segmented" role="group" aria-labelledby="size-label">
           <button type="button" data-size="1" aria-pressed="true">1.0x</button>
           <button type="button" data-size="1.5" aria-pressed="false">1.5x</button>
@@ -78,20 +78,29 @@
         </div>
       </div>
       <div class="a11y-group">
-        <label class="a11y-label" for="pref-weight">Weight</label>
+        <label class="a11y-label" for="pref-weight">{{t:Weight}}</label>
         <select id="pref-weight">
-          <option value="normal">Normal</option>
-          <option value="medium">Medium</option>
-          <option value="bold">Bold</option>
+          <option value="normal">{{ta:Normal}}</option>
+          <option value="medium">{{ta:Medium}}</option>
+          <option value="bold">{{ta:Bold}}</option>
         </select>
       </div>
       <div class="a11y-group">
-        <label class="a11y-label" for="pref-font">Font</label>
+        <label class="a11y-label" for="pref-font">{{t:Font}}</label>
         <select id="pref-font">
-          <option value="standard">Standard sans-serif</option>
+          <option value="standard">{{ta:Standard sans-serif}}</option>
           <option value="atkinson">Atkinson Hyperlegible</option>
           <option value="lexend">Lexend</option>
           <option value="dyslexic">OpenDyslexic</option>
+        </select>
+      </div>
+      <div class="a11y-group">
+        <!-- Always in both languages, so everyone can find it. -->
+        <label class="a11y-label" for="pref-lang">Language · 語言</label>
+        <select id="pref-lang">
+          <option value="en" lang="en">English</option>
+          <option value="zh" lang="zh-Hant-TW">中文（台灣）</option>
+          <option value="both">English + 中文</option>
         </select>
       </div>
     </div>
@@ -104,7 +113,7 @@
   <footer class="site-footer">
     <img src="/images/logo.png" alt="" width="120" height="18">
     <p>{{c:site.tagline}}</p>
-    <p><a href="/form">Send feedback</a> · <a href="/terminology">Terminology</a> · <a href="/neurodivergent-conditions">Neurodivergent Conditions</a> · <a href="/community-guidelines">Community Guidelines</a> · <a href="{{c:site.instagram}}" rel="noopener">Instagram</a></p>
+    <p><a href="/form">{{t:Send feedback}}</a> · <a href="/terminology">{{t:Terminology}}</a> · <a href="/neurodivergent-conditions">{{t:Neurodivergent Conditions}}</a> · <a href="/community-guidelines">{{t:Community Guidelines}}</a> · <a href="{{c:site.instagram}}" rel="noopener">Instagram</a></p>
   </footer>
 </body>
 </html>

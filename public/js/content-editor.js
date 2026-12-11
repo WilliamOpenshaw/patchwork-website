@@ -52,6 +52,7 @@
       if (isImage) input.type = 'text';
     }
     input.value = f.value;
+    if (f.lang) input.lang = f.lang;
 
     var status = el('p', { class: 'field-status muted', text: statusText(f) });
     var msg = el('p', { class: 'form-error', role: 'status' });

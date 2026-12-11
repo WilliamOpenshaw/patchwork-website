@@ -143,6 +143,19 @@
     PatchworkPrefs.set({ font: font.value });
   });
 
+  // Language: pages are built in the chosen language on the server, so save
+  // it in a cookie and load the page again.
+  var langSelect = document.getElementById('pref-lang');
+  var pageLang = document.documentElement.dataset.lang || 'en';
+  if (langSelect) {
+    langSelect.value = pageLang;
+    langSelect.addEventListener('change', function () {
+      document.cookie =
+        'pw-lang=' + encodeURIComponent(langSelect.value) + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+      location.reload();
+    });
+  }
+
   // ---- Listen buttons (read text aloud with the browser's built-in voice) ----
   var speaking = null;
   function resetListen() {
@@ -166,25 +179,40 @@
     var target = document.querySelector(btn.dataset.listen);
     if (!target) return;
     // Read <details> content too, even when collapsed.
-    var text = Array.from(target.querySelectorAll('h2,h3,p,li,dt,dd,summary ~ *'))
+    // Group the text by language, so English and Chinese are each read in
+    // their own voice when both are shown.
+    var parts = [];
+    Array.from(target.querySelectorAll('h2,h3,p,li,dt,dd,summary ~ *'))
       .filter(function (n) {
         return !n.closest('summary');
       })
-      .map(function (n) {
-        return n.textContent.trim();
-      })
-      .filter(Boolean)
-      .join('. ')
-      .replace(/\.\s*\./g, '.');
-    if (!text) text = target.textContent;
-    var u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.95;
-    u.onend = u.onerror = resetListen;
+      .forEach(function (n) {
+        var text = n.textContent.trim();
+        if (!text) return;
+        var langEl = n.closest('[lang]');
+        var lang = langEl ? langEl.getAttribute('lang') : 'en';
+        var last = parts[parts.length - 1];
+        if (last && last.lang === lang) last.text += '. ' + text;
+        else parts.push({ lang: lang, text: text });
+      });
+    if (!parts.length) parts.push({ lang: document.documentElement.lang, text: target.textContent });
     btn.dataset.label = btn.dataset.label || btn.lastChild.textContent;
-    btn.lastChild.textContent = 'Stop';
+    btn.lastChild.textContent = { zh: '停止', both: 'Stop · 停止' }[pageLang] || 'Stop';
     btn.classList.add('playing');
     speaking = btn;
-    speechSynthesis.speak(u);
+    // Only reset if this button is still the one speaking (cancelling an
+    // earlier reading reports an error on its leftover parts).
+    var done = function () {
+      if (speaking === btn) resetListen();
+    };
+    parts.forEach(function (p, i) {
+      var u = new SpeechSynthesisUtterance(p.text.replace(/\.\s*\./g, '.'));
+      u.lang = p.lang;
+      u.rate = 0.95;
+      u.onerror = done;
+      if (i === parts.length - 1) u.onend = done;
+      speechSynthesis.speak(u);
+    });
   });
   window.addEventListener('pagehide', function () {
     if ('speechSynthesis' in window) speechSynthesis.cancel();

@@ -230,6 +230,26 @@ Instagram link, and the announcement bar at the top of every page.
 The **Announcement bar** is good for events or "the site will be down
 tonight" notices. Leave it empty to hide it.
 
+### English and Chinese
+
+Visitors can read the site in **English**, **中文** (Traditional Chinese, for
+Taiwan) or **English + 中文** (Chinese under the English). They pick it with
+**Language · 語言** in the reading preferences bar near the top of every page,
+and the site remembers their choice on that device.
+
+In the editor, every box with words in it has a Chinese twin right under it,
+marked **· 中文**. That's where the Chinese goes.
+
+- The home page, the tag names and descriptions, and the footer tagline
+  already have Chinese.
+- **Leave a 中文 box empty** to show the English there instead. That's how
+  the pages without a translation yet (like Our Team or the glossary) work
+  for now.
+- When you change the English, remember to update the Chinese too, or ask a
+  team member who reads Chinese to do it.
+- The menu and buttons (like "Listen") are translated in the site's code, not
+  in the editor. To change those, ask the site owner.
+
 Because everything is saved in History, you can't permanently break anything
 here. Still, check the page after you save.
 
@@ -418,6 +438,13 @@ get it from the nightly backup, but it isn't guaranteed.
 
 Open **History** on that box and press **Restore this version** on an earlier
 version, or press **Reset to original**.
+
+### Part of a page is still in English after picking 中文. Is that a bug?
+
+No. That part just hasn't been translated yet. Write the Chinese in its
+**· 中文** box in **Edit site content** (see
+[English and Chinese](#english-and-chinese)). Posts and replies stay in
+whatever language members wrote them in.
 
 ### Someone shared a recording or a PDF. How do I check it?
 
