@@ -50,6 +50,18 @@ app.use(express.json({ limit: '400kb' }));
 app.use(auth.loadUser);
 
 // ---- static files --------------------------------------------------------
+// Browsers keep scripts and styles for an hour. So that visitors get the new
+// ones straight after an update, pages ask for /js/site.js?v=<fingerprint>,
+// where the fingerprint changes whenever any script or style changes.
+const ASSET_VERSION = (() => {
+  const hash = require('node:crypto').createHash('sha256');
+  for (const dir of ['js', 'css']) {
+    const full = path.join(ROOT, 'public', dir);
+    for (const f of fs.readdirSync(full).sort()) hash.update(f).update(fs.readFileSync(path.join(full, f)));
+  }
+  return hash.digest('hex').slice(0, 10);
+})();
+const versionAssets = (html) => html.replace(/(src|href)="(\/(?:js|css)\/[^"?#]+)"/g, `$1="$2?v=${ASSET_VERSION}"`);
 app.use(express.static(path.join(ROOT, 'public'), { maxAge: DEV ? 0 : '1h' }));
 for (const font of ['dm-sans', 'lexend', 'atkinson-hyperlegible-next', 'opendyslexic']) {
   app.use(`/fonts/${font}`, express.static(path.join(ROOT, 'node_modules', '@fontsource', font), { maxAge: '7d' }));
@@ -120,7 +132,7 @@ function render(res, page, { title, active = '', vars = {}, scripts = [], status
     announcement: announcement(lang),
     scripts: scripts.map((s) => `<script src="/js/${s}.js" defer></script>`).join('\n'),
   }, lang).replace(new RegExp(`data-nav="${active}"`, 'g'), `data-nav="${active}" aria-current="page"`);
-  res.status(status).type('html').send(html);
+  res.status(status).type('html').send(versionAssets(html));
 }
 
 // Tag name/description/picture, with any admin edits applied. `name` and

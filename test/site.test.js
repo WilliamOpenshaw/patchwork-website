@@ -501,6 +501,24 @@ test('every fixed word in the pages has a Chinese version', () => {
   for (const word of used) assert.ok(UI[word], `server/i18n.js has Chinese for “${word}”`);
 });
 
+test('pages ask for scripts and styles with a version mark, so visitors get new ones after an update', async () => {
+  const home = (await get('/')).text;
+  const marks = [...home.matchAll(/(?:src|href)="\/(?:js|css)\/[\w.-]+\?v=(\w+)"/g)].map((m) => m[1]);
+  assert.ok(marks.length >= 3, 'style.css, prefs.js and site.js');
+  assert.equal(new Set(marks).size, 1, 'one version mark for the whole site');
+  assert.doesNotMatch(home, /(?:src|href)="\/(?:js|css)\/[\w.-]+"/, 'no script or style without the mark');
+  assert.match((await get('/our-team')).text, new RegExp(`src="/js/site\\.js\\?v=${marks[0]}"`));
+  const css = await get(`/css/style.css?v=${marks[0]}`);
+  assert.equal(css.status, 200);
+  assert.match(css.text, /--tone-line/);
+});
+
+test('the menu bar folds up instead of squashing the logo', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'style.css'), 'utf8');
+  assert.match(css, /^\.brand, \.site-nav > a, \.nav-dropdown, \.account \{ flex-shrink: 0; \}$/m);
+  assert.match(css, /^\.nav-collapsed \.brand \{ flex-shrink: 1; min-width: 0; \}$/m);
+});
+
 test('Neurodivergent Conditions keeps the original site’s colors', async () => {
   assert.match((await get('/neurodivergent-conditions')).text, /<section class="page page-narrow conditions-page">/);
   const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'style.css'), 'utf8');
@@ -973,8 +991,8 @@ test('members can change their username and password on the Account settings pag
   const page = await get('/account');
   assert.equal(page.status, 200);
   assert.doesNotMatch(page.text, /\{\{/, 'no unfilled placeholders');
-  assert.match(page.text, /src="\/js\/account-settings\.js"/);
-  assert.match((await get('/login')).text, /src="\/js\/account\.js"/, 'log in page keeps its own script');
+  assert.match(page.text, /src="\/js\/account-settings\.js\?v=/);
+  assert.match((await get('/login')).text, /src="\/js\/account\.js\?v=/, 'log in page keeps its own script');
   assert.equal((await get('/js/account.js')).text.includes('auth-form'), true, 'log in script is still the log in script');
   assert.equal((await get('/api/account')).status, 401, 'needs a log in');
 
@@ -1026,7 +1044,7 @@ test('only super users can update the site, and only with the site header', asyn
 
   const page = await get('/admin/update', { cookie: bossCookie });
   assert.equal(page.status, 200);
-  assert.match(page.text, /src="\/js\/admin-update\.js"/);
+  assert.match(page.text, /src="\/js\/admin-update\.js\?v=/);
   assert.match((await get('/admin')).text, /id="admin-update-link" hidden/, 'the link on /admin starts hidden');
 
   const s = await get('/api/admin/update', { cookie: bossCookie });
