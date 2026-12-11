@@ -46,6 +46,7 @@ before(async () => {
       BACKUP_DIR: path.join(DATA_DIR, 'backups'),
       PATCHWORK_UPDATE_REPO: UPDATE_REPO,
       PATCHWORK_AUTOSTART: '',
+      XPC_SERVICE_NAME: '', // as if not started by the Mac LaunchAgent, even when the update runs these tests
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -1212,6 +1213,17 @@ test('site update: refuses before changing anything', async () => {
     assert.equal((await site.updater.status()).job, null);
     assert.deepEqual(site.records, []);
   }
+});
+
+test('the update runs the tests as a normal copy of the site, even on the Mac service', () => {
+  const { autoStarted, TEST_ENV, LAUNCHD_LABEL } = require('../server/update');
+  const macService = { PATH: '/usr/bin', XPC_SERVICE_NAME: LAUNCHD_LABEL };
+  const windowsTask = { PATH: 'C:\\Windows', PATCHWORK_AUTOSTART: '1' };
+  assert.equal(autoStarted(macService, 'darwin'), true, 'the live site on the Mac can restart itself');
+  assert.equal(autoStarted(windowsTask, 'win32'), true);
+  assert.equal(autoStarted({ ...macService, ...TEST_ENV }, 'darwin'), false, 'but the tests it runs cannot');
+  assert.equal(autoStarted({ ...windowsTask, ...TEST_ENV }, 'win32'), false);
+  assert.equal(autoStarted(macService, 'linux'), false);
 });
 
 test("site update: npm's scripts can find Node even when the service's PATH doesn't include it", async () => {
