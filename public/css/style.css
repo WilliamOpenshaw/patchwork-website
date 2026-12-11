@@ -102,6 +102,12 @@ svg .fill { fill: currentColor; stroke: none; }
 .nav-collapsed .nav-dropdown .chev { display: none; }
 .nav-collapsed .account { margin: 0.5rem 0 0; flex-wrap: wrap; }
 .site-nav > a, .nav-dropdown > button, .account > * { white-space: nowrap; }
+/* Nothing in the menu bar may shrink, so a bar that's too full (a long
+   username, English + 中文, big text) folds into the Menu button instead of
+   squashing the logo or overlapping words. Once folded, the logo can shrink
+   to fit very narrow phones. */
+.brand, .site-nav > a, .nav-dropdown, .account { flex-shrink: 0; }
+.nav-collapsed .brand { flex-shrink: 1; min-width: 0; }
 .header-inner { position: relative; }
 }
 
